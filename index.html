@@ -43,9 +43,13 @@ function moveTank(t,dir,dt,speed){
  if(canMove(t,nx,ny)){t.x=nx;t.y=ny;return true;}return false;
 }
 function bulletSpeed(level){return 120+(level-1)*26;}
+function reloadTime(level,enemy=false){
+ const base=enemy?.75:.25;
+ return base*(1-.6*(level-1)/9);
+}
 function shoot(t,enemy=false){
  if(t.cool>0)return;
- t.cool=enemy?.75:.25;
+ t.cool=reloadTime(enemy?enemyLevel:playerLevel,enemy);
  const [dx,dy]=dirs[t.dir];shots.push({x:t.x+dx*(TANK/2+3),y:t.y+dy*(TANK/2+3),dx,dy,enemy,speed:bulletSpeed(enemy?enemyLevel:playerLevel),dead:false});
 }
 let joystickDir=null,joystickPointer=null;
