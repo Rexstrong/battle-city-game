@@ -198,7 +198,10 @@ function draw(){
  }
  ctx.fillStyle='#e6c84a';ctx.fillRect(5*S+5,12*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText('★',5*S+9,12*S+29);
  function tank(t,isPlayer,level){
-  const color=isPlayer?['#e7c34b','#f2a928','#e87824','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'][level-1]:['#d94a3d','#b93630','#a83c83','#8d5be8','#477bd1','#4da58c','#d0a33b','#d16a36','#aaa','#f2f2f2'][level-1];
+  const L=Math.max(1,Math.min(10,level));
+  const playerColors=['#e7c34b','#f2a928','#e87824','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'];
+  const enemyColors=['#d94a3d','#b93630','#a83c83','#8d5be8','#477bd1','#4da58c','#d0a33b','#d16a36','#aaa','#f2f2f2'];
+  const color=(isPlayer?playerColors:enemyColors)[L-1];
   const shade=isPlayer?'#8a6825':'#69251f',light=isPlayer?'#ffe58a':'#ff9b83';
   const sprite=[
    '................',
@@ -236,10 +239,50 @@ function draw(){
     ctx.fillStyle=light;ctx.fillRect(ox+x*px,oy+y*px,px,1);
    }
   }
-  // Tiny level markings keep progression visible without hiding the tank artwork.
-  if(level>=4){ctx.fillStyle='#f4e7b0';ctx.fillRect(-13,10,3,3);ctx.fillRect(10,10,3,3);}
-  if(level>=7){ctx.fillStyle='#fff';ctx.fillRect(-13,-13,3,3);ctx.fillRect(10,-13,3,3);}
-  if(level>=10){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(-16,-16,32,32);}
+  // Each level receives a distinct, cumulative equipment silhouette.
+  // The same base tank remains recognizable for both factions.
+  ctx.fillStyle=color;ctx.strokeStyle=shade;ctx.lineWidth=1;
+  if(L>=2){ // Level 2: wider track guards
+   ctx.fillRect(-17,-2,3,12);ctx.fillRect(14,-2,3,12);
+  }
+  if(L>=3){ // Level 3: reinforced glacis
+   ctx.fillRect(-10,-16,20,3);ctx.fillRect(-8,-13,16,2);
+  }
+  if(L>=4){ // Level 4: rear fuel / equipment pods
+   ctx.fillRect(-17,8,4,6);ctx.fillRect(13,8,4,6);
+   ctx.fillStyle=light;ctx.fillRect(-16,9,2,2);ctx.fillRect(14,9,2,2);
+  }
+  if(L>=5){ // Level 5: larger turret ring
+   ctx.beginPath();ctx.arc(0,-1,8,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.fillStyle=shade;ctx.fillRect(-3,-7,6,12);
+   ctx.fillStyle=color;ctx.fillRect(-2,-6,4,10);
+  }
+  if(L>=6){ // Level 6: side armor plates
+   ctx.fillStyle=color;ctx.fillRect(-18,-5,4,10);ctx.fillRect(14,-5,4,10);
+   ctx.fillStyle=light;ctx.fillRect(-17,-4,2,2);ctx.fillRect(15,-4,2,2);
+  }
+  if(L>=7){ // Level 7: commander's cupola and antenna
+   ctx.fillStyle=shade;ctx.fillRect(-4,-5,8,7);
+   ctx.fillStyle=light;ctx.fillRect(-2,-4,4,4);
+   ctx.fillStyle='#ddd';ctx.fillRect(5,-12,1,8);
+  }
+  if(L>=8){ // Level 8: smoke launchers on both shoulders
+   ctx.fillStyle='#333';ctx.fillRect(-13,-12,4,5);ctx.fillRect(9,-12,4,5);
+   ctx.fillStyle=light;ctx.fillRect(-12,-11,2,2);ctx.fillRect(10,-11,2,2);
+  }
+  if(L>=9){ // Level 9: heavy front plow
+   ctx.fillStyle=shade;ctx.beginPath();ctx.moveTo(-12,-15);ctx.lineTo(12,-15);ctx.lineTo(9,-19);ctx.lineTo(-9,-19);ctx.closePath();ctx.fill();
+   ctx.fillStyle=color;ctx.fillRect(-7,-18,14,2);
+  }
+  if(L>=10){ // Level 10: elite turret armor and twin auxiliary barrels
+   ctx.fillStyle=light;ctx.fillRect(-5,-3,10,2);
+   ctx.fillStyle='#25292b';ctx.fillRect(-11,-17,2,8);ctx.fillRect(9,-17,2,8);
+   ctx.fillStyle=color;ctx.fillRect(-12,-19,4,3);ctx.fillRect(8,-19,4,3);
+   ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(-19,-20,38,38);
+  }
+  // Small rank pips remain visible even when the equipment silhouette is similar.
+  ctx.fillStyle='#f4e7b0';
+  for(let i=0;i<Math.min(L,10);i++)ctx.fillRect(-9+(i%5)*4,12+Math.floor(i/5)*3,2,2);
   ctx.restore();
   const barW=28,barH=3,bx=t.x-barW/2,by=t.y-TANK/2-7;
   ctx.fillStyle='#252525';ctx.fillRect(bx,by,barW,barH);
