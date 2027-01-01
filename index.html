@@ -2,6 +2,24 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Battle City: Вася против всех</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:16px system-ui;text-align:center;touch-action:manipulation}h1{font-size:clamp(20px,5vw,30px);margin:10px 0 4px;color:#f5c542}#hud{display:flex;justify-content:center;gap:14px;margin:6px;flex-wrap:wrap;font-size:14px}canvas{display:block;width:min(94vw,560px);height:auto;max-height:62vh;margin:8px auto;background:#080b0c;border:4px solid #555;image-rendering:pixelated;touch-action:none}button{background:#333;color:#fff;border:2px solid #777;border-radius:9px;padding:12px 16px;font-weight:700;font-size:16px}#touch-controls{display:flex;align-items:flex-end;justify-content:space-between;width:min(94vw,560px);margin:10px auto 16px;padding:0 8px}#joystick{width:142px;height:142px;border-radius:50%;background:radial-gradient(circle,#555 0 42%,#292929 44% 100%);border:3px solid #777;position:relative;touch-action:none;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 12px #111}#stick{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#aaa,#555);border:3px solid #ddd;box-shadow:0 3px 8px #000;pointer-events:none}#fire{background:#8c2525;width:94px;height:94px;border-radius:50%;padding:8px 4px;font-size:17px;border:4px solid #b66;box-shadow:0 4px 10px #000;touch-action:none}#actions{display:flex;gap:10px;justify-content:center;margin:8px}small{color:#aaa;display:block;margin:6px}
+#rotate-overlay{display:none}
+@media (orientation:landscape){
+ body{overflow:hidden}
+ canvas{width:min(70vh,560px);max-height:70vh;margin:4px auto}
+ #hud{gap:10px;margin:3px;font-size:12px}
+ #touch-controls{position:fixed;right:2vw;bottom:5vh;width:auto;margin:0;padding:0;flex-direction:column;gap:14px}
+ #joystick{width:112px;height:112px}
+ #stick{width:48px;height:48px}
+ #fire{width:78px;height:78px}
+ #actions{position:fixed;left:2vw;bottom:4vh;flex-direction:column}
+ small{position:fixed;left:2vw;top:8px;max-width:150px;text-align:left;font-size:10px}
+}
+@media (orientation:portrait){
+ #rotate-overlay{position:fixed;inset:0;z-index:9999;background:#101010;color:#fff;display:flex;align-items:center;justify-content:center;padding:28px;flex-direction:column;gap:18px}
+ #rotate-overlay strong{font-size:24px;color:#f5c542}
+ #rotate-overlay p{max-width:330px;line-height:1.5}
+ #rotate-overlay button{background:#8c2525;border-color:#d66}
+}
 </style></head><body>
 <h1>⚔ BATTLE CITY</h1><div id="hud"><span>Игрок: <b id="plv">1 / 10</b></span><span>Враги: <b id="elv">1 / 3</b></span><span>Очки: <b id="score">0</b></span><span>Жизни: <b id="lives">3</b></span><span>Прочность: <b id="php">3 / 3</b></span><span>Враги на поле: <b id="left">8</b></span></div>
 <canvas id="game" width="600" height="600"></canvas><div id="actions"><button id="start">Старт / пауза</button><button id="restart">Заново</button></div>
@@ -64,6 +82,15 @@ function shoot(t,enemy=false){
  t.cool=reloadTime(enemy?enemyLevel:playerLevel,enemy);
  const [dx,dy]=dirs[t.dir];shots.push({x:t.x+dx*(TANK/2+3),y:t.y+dy*(TANK/2+3),dx,dy,enemy,speed:enemy?ENEMY_BULLET_SPEED[enemyLevel]:bulletSpeed(playerLevel),dead:false});
 }
+async function requestLandscape(){
+ try{
+  if(!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+  if(screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+ }catch(err){
+  // Some browsers only allow orientation lock in installed/PWA contexts.
+ }
+}
+document.getElementById('rotate-button').addEventListener('click',requestLandscape);
 let joystickDir=null,joystickPointer=null;
 function releaseJoystick(){joystickDir=null;joystickPointer=null;stick.style.transform='translate(0px,0px)';}
 const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
@@ -77,8 +104,8 @@ joystick.addEventListener('pointerdown',e=>{e.preventDefault();joystickPointer=e
 joystick.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer){e.preventDefault();steer(e);}});
 joystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer)releaseJoystick();});joystick.addEventListener('pointercancel',releaseJoystick);joystick.addEventListener('lostpointercapture',releaseJoystick);
 document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();if(running&&!over)shoot(player);});
-document.getElementById('start').onclick=()=>{if(over)return;running=!running;last=performance.now();if(running)requestAnimationFrame(loop);draw();};
-document.getElementById('restart').onclick=()=>{fresh();running=true;last=performance.now();requestAnimationFrame(loop);};
+document.getElementById('start').onclick=()=>{requestLandscape();if(over)return;running=!running;last=performance.now();if(running)requestAnimationFrame(loop);draw();};
+document.getElementById('restart').onclick=()=>{requestLandscape();fresh();running=true;last=performance.now();requestAnimationFrame(loop);};
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),d=({arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'})[k];if(d){e.preventDefault();joystickDir=d;}if(k===' '){e.preventDefault();if(running&&!over)shoot(player);}});
 document.addEventListener('keyup',e=>{if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(e.key.toLowerCase()))joystickDir=null;});
 function addEnemy(slot){
