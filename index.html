@@ -16,13 +16,22 @@ function fresh(){
  map=Array.from({length:N},()=>Array(N).fill(0));
  brickHp=Array.from({length:N},()=>Array(N).fill(0));
  const setSym=(y,x,type)=>{map[y][x]=type;map[y][N-1-x]=type;if(type===1){brickHp[y][x]=5;brickHp[y][N-1-x]=5;}};
- // 13x13 battlefield, mirrored across the centre column.
- [[2,1,1],[2,2,1],[3,4,1],[4,0,1],[4,2,1],[4,4,1],
-  [5,1,1],[5,3,1],[6,2,1],[6,4,1],[7,0,1],[7,3,1],
-  [1,3,2],[3,1,2],[3,3,2],[5,5,2],[7,1,2],[7,5,2],[8,3,2]]
-  .forEach(([y,x,type])=>setSym(y,x,type));
- // Keep the central route to the headquarters open.
- for(let y=8;y<13;y++){map[y][5]=0;map[y][6]=0;map[y][7]=0;}
+ // Open Battle City-style maze: only destructible brick walls.
+ // Three vertical lanes (columns 2, 6, 10) and three cross-lanes (rows 2, 6, 10)
+ // stay clear from edge to edge, so tanks can travel through the whole arena.
+ const brickRows={
+  1:[1,3,4,8,9,11],
+  3:[0,1,3,4,8,9,11,12],
+  4:[1,3,4,8,9,11],
+  5:[0,1,3,4,8,9,11,12],
+  7:[1,3,4,8,9,11],
+  8:[0,1,3,4,8,9,11,12],
+  9:[1,3,4,8,9,11],
+  11:[0,1,3,4,8,9,11,12]
+ };
+ for(const [row,cols] of Object.entries(brickRows)){
+  for(const col of cols){map[Number(row)][col]=1;brickHp[Number(row)][col]=5;}
+ }
  player={x:6*S+S/2,y:11*S+S/2,dir:'up',cool:0,inv:2};
  enemies=[];shots=[];respawns=[];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;spawned=0;over=false;updateHud();draw();
 }
@@ -123,8 +132,7 @@ function draw(){
    ctx.beginPath();ctx.moveTo(px+S/2,py+2);ctx.lineTo(px+S/2,py+12);ctx.moveTo(px+S/4,py+13);ctx.lineTo(px+S/4,py+29);ctx.moveTo(px+S*.75,py+30);ctx.lineTo(px+S*.75,py+S-2);ctx.stroke();
    const hp=brickHp[y][x];if(hp<5){ctx.strokeStyle='#24150f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px+9,py+8);ctx.lineTo(px+S-10,py+S-9);if(hp<=3){ctx.moveTo(px+S-8,py+7);ctx.lineTo(px+8,py+S-8);}if(hp<=1){ctx.moveTo(px+S/2,py+3);ctx.lineTo(px+S/2-5,py+S-3);}ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.fillText(String(hp),px+S-15,py+15);}
   }
-  if(v===2){ctx.fillStyle='#7c8992';ctx.fillRect(px+1,py+1,S-2,S-2);ctx.fillStyle='#b9c2c8';ctx.fillRect(px+5,py+5,S-10,S-10);ctx.strokeStyle='#58636b';ctx.strokeRect(px+5,py+5,S-10,S-10);}
-  if(v===3){ctx.fillStyle='#1764a0';ctx.fillRect(px,py,S,S);}
+
  }
  ctx.fillStyle='#e6c84a';ctx.fillRect(5*S+5,12*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText('★',5*S+9,12*S+29);
  function tank(t,isPlayer,level){
