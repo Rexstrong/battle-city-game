@@ -8,7 +8,7 @@
 <div id="touch-controls"><div id="joystick" aria-label="Джойстик управления"><div id="stick"></div></div><button id="fire">ОГОНЬ</button></div><small>Джойстик для движения. WASD / стрелки и пробел тоже работают.</small>
 <script>
 (()=> {
-const c=document.getElementById('game'),ctx=c.getContext('2d'),N=10,S=52,FIELD=N*S,TANK=34;
+const c=document.getElementById('game'),ctx=c.getContext('2d'),N=13,S=40,FIELD=N*S,TANK=34;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left'),plvEl=document.getElementById('plv'),elvEl=document.getElementById('elv');
 let map,brickHp,player,enemies,shots,respawns,score,lives,playerLevel,enemyLevel,kills,enemyKills,running=false,over=false,last=0,spawned=0;
@@ -16,12 +16,14 @@ function fresh(){
  map=Array.from({length:N},()=>Array(N).fill(0));
  brickHp=Array.from({length:N},()=>Array(N).fill(0));
  const setSym=(y,x,type)=>{map[y][x]=type;map[y][N-1-x]=type;if(type===1){brickHp[y][x]=5;brickHp[y][N-1-x]=5;}};
- // Symmetrical layout: both sides have matching cover and firing lanes.
- [[2,1,1],[2,2,1],[3,4,1],[4,0,1],[4,2,1],[4,4,1],[5,1,1],[5,3,1],[6,2,1],[6,4,1],
-  [1,3,2],[3,1,2],[3,3,2],[7,1,2],[7,3,2]].forEach(([y,x,type])=>setSym(y,x,type));
- // Keep the central approach and headquarters clear.
- map[8][4]=map[8][5]=map[9][4]=map[9][5]=0;
- player={x:5*S,y:8*S+S/2,dir:'up',cool:0,inv:2};
+ // 13x13 battlefield, mirrored across the centre column.
+ [[2,1,1],[2,2,1],[3,4,1],[4,0,1],[4,2,1],[4,4,1],
+  [5,1,1],[5,3,1],[6,2,1],[6,4,1],[7,0,1],[7,3,1],
+  [1,3,2],[3,1,2],[3,3,2],[5,5,2],[7,1,2],[7,5,2],[8,3,2]]
+  .forEach(([y,x,type])=>setSym(y,x,type));
+ // Keep the central route to the headquarters open.
+ for(let y=8;y<13;y++){map[y][5]=0;map[y][6]=0;map[y][7]=0;}
+ player={x:6*S+S/2,y:11*S+S/2,dir:'up',cool:0,inv:2};
  enemies=[];shots=[];respawns=[];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;spawned=0;over=false;updateHud();draw();
 }
 function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=enemies.length+respawns.length+(8-spawned);plvEl.textContent=playerLevel+' / 10';elvEl.textContent=enemyLevel+' / 10';}
@@ -77,7 +79,7 @@ document.getElementById('restart').onclick=()=>{fresh();running=true;last=perfor
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),d=({arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'})[k];if(d){e.preventDefault();joystickDir=d;}if(k===' '){e.preventDefault();if(running&&!over)shoot(player);}});
 document.addEventListener('keyup',e=>{if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(e.key.toLowerCase()))joystickDir=null;});
 function addEnemy(){
- if(enemies.length>=4)return false;const pts=[0,3,6,9];
+ if(enemies.length>=4)return false;const pts=[0,4,8,12];
  for(let i=0;i<pts.length;i++){const x=pts[(spawned+i)%pts.length],y=0,px=x*S+S/2,py=S/2;
   const temp={x:px,y:py};if(!rectHitsWall(px,py)&&!enemies.some(e=>tankOverlap(px,py,e))&&!tankOverlap(px,py,player)){enemies.push({x:px,y:py,dir:'down',cool:.75,moveT:0,think:0});return true;}
  }return false;
@@ -124,7 +126,7 @@ function draw(){
   if(v===2){ctx.fillStyle='#7c8992';ctx.fillRect(px+1,py+1,S-2,S-2);ctx.fillStyle='#b9c2c8';ctx.fillRect(px+5,py+5,S-10,S-10);ctx.strokeStyle='#58636b';ctx.strokeRect(px+5,py+5,S-10,S-10);}
   if(v===3){ctx.fillStyle='#1764a0';ctx.fillRect(px,py,S,S);}
  }
- ctx.fillStyle='#e6c84a';ctx.fillRect(4*S+6,9*S+6,2*S-12,S-12);ctx.fillStyle='#222';ctx.font='30px serif';ctx.fillText('★',4*S+S-15,9*S+S-13);
+ ctx.fillStyle='#e6c84a';ctx.fillRect(5*S+5,12*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText('★',5*S+9,12*S+29);
  function tank(t,isPlayer,level){
   const color=isPlayer?['#f1d34a','#f7b733','#ed8a24','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'][level-1]:['#e34b3f','#bd3d35','#a83c83','#8d5be8','#477bd1','#4da58c','#d0a33b','#d16a36','#aaa','#f2f2f2'][level-1];
   ctx.save();ctx.translate(t.x,t.y);ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
