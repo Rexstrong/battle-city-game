@@ -42,7 +42,7 @@ function moveTank(t,dir,dt,speed){
  const nx=t.x+dx*dist,ny=t.y+dy*dist;
  if(canMove(t,nx,ny)){t.x=nx;t.y=ny;return true;}return false;
 }
-function bulletSpeed(level){return 120+(level-1)*26;}
+function bulletSpeed(level){return 3*(120+(level-1)*26);}
 function reloadTime(level,enemy=false){
  const progress=(Math.max(1,Math.min(10,level))-1)/9;
  const slow=enemy?2.0:1.5;
