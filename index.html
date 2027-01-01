@@ -46,9 +46,9 @@ function bulletSpeed(level){return 2.25*(120+(level-1)*26);}
 function reloadTime(level,enemy=false){
  const safeLevel=Math.max(1,Math.min(10,level));
  const progress=(safeLevel-1)/9;
- const slow=enemy?2.0:1.5;
- const fast=enemy?0.75:0.5;
- return slow+(fast-slow)*progress+0.2*(safeLevel-1);
+ const slow=enemy?3.0:2.0;
+ const fast=enemy?1.5:1.0;
+ return slow+(fast-slow)*progress;
 }
 function shoot(t,enemy=false){
  if(t.cool>0)return;
@@ -85,12 +85,12 @@ function levelUp(){
 }
 function update(dt){
  player.cool=Math.max(0,player.cool-dt);player.inv=Math.max(0,player.inv-dt);
- if(joystickDir)moveTank(player,joystickDir,dt,25*playerLevel);
+ if(joystickDir)moveTank(player,joystickDir,dt,32.5*playerLevel);
  respawns=respawns.map(t=>t-dt);enemySpawn();
  enemies.forEach(e=>{
   e.cool-=dt;e.think-=dt;
   if(e.think<=0){e.dir=['up','down','left','right'][Math.floor(Math.random()*4)];e.think=.5+Math.random()*1.1;}
-  if(!moveTank(e,e.dir,dt,7*enemyLevel)){e.dir=['up','down','left','right'][Math.floor(Math.random()*4)];e.think=.25;}
+  if(!moveTank(e,e.dir,dt,8.75*enemyLevel)){e.dir=['up','down','left','right'][Math.floor(Math.random()*4)];e.think=.25;}
   if(e.cool<=0){e.dir=Math.abs(player.x-e.x)>Math.abs(player.y-e.y)?(player.x<e.x?'left':'right'):(player.y<e.y?'up':'down');shoot(e,true);}
  });
  shots.forEach(s=>{
