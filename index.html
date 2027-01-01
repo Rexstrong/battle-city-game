@@ -20,7 +20,7 @@ small{color:#aaa;display:block;margin:6px}
 </head>
 <body>
 <h1>⚔ BATTLE CITY</h1>
-<div id="hud"><span>Очки: <b id="score">0</b></span><span>Жизни: <b id="lives">3</b></span><span>Враги: <b id="left">8</b></span></div>
+<div id="hud"><span>Уровень: <b id="level">1 / 10</b></span><span>Очки: <b id="score">0</b></span><span>Жизни: <b id="lives">3</b></span><span>Враги: <b id="left">8</b></span></div>
 <canvas id="game" width="416" height="416"></canvas>
 <div id="actions"><button id="start">Старт / пауза</button><button id="restart">Заново</button></div>
 <div id="touch-controls">
@@ -31,6 +31,7 @@ small{color:#aaa;display:block;margin:6px}
 <script>
 (()=>{
 const c=document.getElementById('game'),ctx=c.getContext('2d'),N=13,S=32;
+const LEVEL=1, SPEED_SCALE=10/LEVEL;
 const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left');
 let map,player,enemies,shots,score,lives,left,running=false,over=false,last=0,spawned=0;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -58,7 +59,7 @@ function move(tank,dir){
  if(!blocked(x,y)&&!(tank===player&&x===6&&y===12)){tank.x=x;tank.y=y;}
 }
 function shoot(tank,enemy=false){
- if(tank.cool>0)return;tank.cool=enemy?0.75:0.25;
+ if(tank.cool>0)return;tank.cool=(enemy?0.75:0.25)*SPEED_SCALE;
  const [dx,dy]=dirs[tank.dir];shots.push({x:tank.x,y:tank.y,dx,dy,enemy});
 }
 let joystickDir=null,joystickTimer=0,joystickPointer=null;
@@ -94,15 +95,15 @@ document.addEventListener('keydown',e=>{
 function enemySpawn(){
  if(spawned>=8||enemies.length>=4)return;
  const x=[0,6,12][spawned%3],y=0;
- if(!blocked(x,y)){enemies.push({x,y,dir:'down',cool:0.6+Math.random(),moveT:0});spawned++;}
+ if(!blocked(x,y)){enemies.push({x,y,dir:'down',cool:(0.6+Math.random())*SPEED_SCALE,moveT:0});spawned++;}
 }
 function update(dt){
  player.cool=Math.max(0,player.cool-dt);player.inv=Math.max(0,player.inv-dt);
- if(joystickDir){joystickTimer-=dt;if(joystickTimer<=0){move(player,joystickDir);joystickTimer=.16;}}
+ if(joystickDir){joystickTimer-=dt;if(joystickTimer<=0){move(player,joystickDir);joystickTimer=.16*SPEED_SCALE;}}
  enemySpawn();
  enemies.forEach(e=>{
   e.cool-=dt;e.moveT-=dt;
-  if(e.moveT<=0){e.moveT=.35+Math.random()*.35;let d=e.dir;
+  if(e.moveT<=0){e.moveT=(.35+Math.random()*.35)*SPEED_SCALE;let d=e.dir;
    if(Math.random()<.35)d=['up','down','left','right'][Math.floor(Math.random()*4)];
    const [dx,dy]=dirs[d],nx=e.x+dx,ny=e.y+dy;
    if(!blocked(nx,ny)&&!(nx===6&&ny>=11)){e.x=nx;e.y=ny;e.dir=d;}
