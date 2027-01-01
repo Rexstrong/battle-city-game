@@ -175,6 +175,32 @@ function enemyPath(e){
  const path=routeTo(cellOf(e.x,e.y),e.target);
  return path.length>1?path[1]:null;
 }
+// Move one axis at a time between exact cell centres. Never cut a corner.
+function moveEnemyToWaypoint(e,waypoint,dt,speed){
+ if(!waypoint)return null;
+ const cx=cellOf(e.x,e.y);
+ const centerX=cx.x*S+S/2,centerY=cx.y*S+S/2;
+ const targetX=waypoint.x*S+S/2,targetY=waypoint.y*S+S/2;
+ let dir=null,axis=null,target=0,current=0;
+ if(waypoint.x!==cx.x){
+  if(Math.abs(e.y-centerY)>0.5){axis='y';target=centerY;current=e.y;dir=target<current?'up':'down';}
+  else{axis='x';target=targetX;current=e.x;dir=target<current?'left':'right';}
+ }else if(waypoint.y!==cx.y){
+  if(Math.abs(e.x-centerX)>0.5){axis='x';target=centerX;current=e.x;dir=target<current?'left':'right';}
+  else{axis='y';target=targetY;current=e.y;dir=target<current?'up':'down';}
+ }else{
+  if(Math.abs(e.x-targetX)>0.5){axis='x';target=targetX;current=e.x;dir=target<current?'left':'right';}
+  else if(Math.abs(e.y-targetY)>0.5){axis='y';target=targetY;current=e.y;dir=target<current?'up':'down';}
+ }
+ if(!dir)return null;
+ const distance=Math.min(Math.abs(target-current),speed*dt);
+ const sign=target<current?-1:1;
+ const nx=axis==='x'?e.x+sign*distance:e.x;
+ const ny=axis==='y'?e.y+sign*distance:e.y;
+ e.dir=dir;
+ if(canMove(e,nx,ny)){e.x=nx;e.y=ny;return dir;}
+ return 'blocked';
+}
 function aimAtEagle(e){
  const sameRow=Math.abs(e.y-EAGLE.y)<S*.45,sameCol=Math.abs(e.x-EAGLE.x)<S*.45;
  if(sameRow&&clearShot(e.x,e.y,EAGLE.x,EAGLE.y))return EAGLE.x<e.x?'left':'right';
@@ -214,29 +240,22 @@ function update(dt){
    if(!e.target)e.target=chooseEagleTarget(e);
   }
 
-  // Reach the exact centre of the firing cell before stopping to aim.
+  // Follow the BFS route centre-to-centre without diagonal corner cutting.
   let moveDir=null;
   const nextCell=enemyPath(e);
-  const waypoint=here.x===e.target?.x&&here.y===e.target?.y
-   ?e.target:nextCell;
+  const waypoint=nextCell||(e.target&&here.x===e.target.x&&here.y===e.target.y?e.target:null);
   if(waypoint){
-   const tx=waypoint.x*S+S/2,ty=waypoint.y*S+S/2;
-   const dx=tx-e.x,dy=ty-e.y;
-   if(Math.abs(dx)>3)moveDir=dx<0?'left':'right';
-   else if(Math.abs(dy)>3)moveDir=dy<0?'up':'down';
-  }
-  if(moveDir){
-   if(moveTank(e,moveDir,dt,8.75*enemyLevel)){e.stuck=0;}
-   else{
+   const result=moveEnemyToWaypoint(e,waypoint,dt,8.75*enemyLevel);
+   if(result==='blocked'){
     e.stuck+=dt;
     if(e.stuck>.65){e.target=null;e.navTimer=0;e.stuck=0;}
-   }
-  }else if(!nextCell&&!atTarget&&!(e.target&&here.x===e.target.x&&here.y===e.target.y)){
+   }else if(result){moveDir=result;e.stuck=0;}
+   else{e.stuck=0;}
+  }else if(!atTarget){
    e.target=null;e.navTimer=0;
   }
 
-  // The player is not a target. Enemies fire continuously in their current
-  // direction of travel, using the normal reload interval for their level.
+  // The player is not a target. Enemies fire continuously in their direction of movement.
   if(moveDir)e.dir=moveDir;
   if(e.cool<=0)shoot(e,true);
  });
