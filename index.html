@@ -33,7 +33,7 @@ small{color:#aaa;display:block;margin:6px}
 const c=document.getElementById('game'),ctx=c.getContext('2d'),N=13,S=32;
 const LEVEL=1, SPEED_SCALE=10/LEVEL;
 const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left');
-let map,player,enemies,shots,score,lives,left,running=false,over=false,last=0,spawned=0;
+let map,player,enemies,shots,respawns,score,lives,left,running=false,over=false,last=0,spawned=0;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 function fresh(){
  map=Array.from({length:N},()=>Array(N).fill(0));
@@ -46,9 +46,13 @@ function fresh(){
  // база
  map[12][5]=0;map[12][6]=0;map[12][7]=0;
  player={x:6,y:11,dir:'up',cool:0,inv:2};
- enemies=[];shots=[];score=0;lives=3;left=8;spawned=0;over=false;updateHud();draw();
+ enemies=[];shots=[];respawns=[];score=0;lives=3;left=8;spawned=0;over=false;updateHud();draw();
 }
-function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=left;}
+function updateHud(){
+ scoreEl.textContent=score;livesEl.textContent=lives;
+ left= enemies.length + respawns.length + (8-spawned);
+ leftEl.textContent=left;
+}
 function blocked(x,y){
  if(x<0||y<0||x>=N||y>=N)return true;
  return map[y][x]===2||map[y][x]===3||enemies.some(e=>e.x===x&&e.y===y);
@@ -92,13 +96,30 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),d=({arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'})[k];
  if(d){e.preventDefault();action(d)}if(k===' '){e.preventDefault();if(running&&!over)shoot(player)}
 });
+function addEnemy(){
+ if(enemies.length>=4)return false;
+ const points=[0,6,12];
+ for(let i=0;i<points.length;i++){
+  const x=points[(spawned+i)%points.length],y=0;
+  if(!blocked(x,y)){
+   enemies.push({x,y,dir:'down',cool:(0.6+Math.random())*SPEED_SCALE,moveT:0});
+   return true;
+  }
+ }
+ return false;
+}
 function enemySpawn(){
- if(spawned>=8||enemies.length>=4)return;
- const x=[0,6,12][spawned%3],y=0;
- if(!blocked(x,y)){enemies.push({x,y,dir:'down',cool:(0.6+Math.random())*SPEED_SCALE,moveT:0});spawned++;}
+ if(enemies.length>=4)return;
+ if(spawned<8){
+  if(addEnemy())spawned++;
+  return;
+ }
+ const ready=respawns.findIndex(t=>t<=0);
+ if(ready>=0&&addEnemy())respawns.splice(ready,1);
 }
 function update(dt){
  player.cool=Math.max(0,player.cool-dt);player.inv=Math.max(0,player.inv-dt);
+ respawns=respawns.map(t=>t-dt);
  if(joystickDir){joystickTimer-=dt;if(joystickTimer<=0){move(player,joystickDir);joystickTimer=.16*SPEED_SCALE;}}
  enemySpawn();
  enemies.forEach(e=>{
@@ -120,10 +141,11 @@ function update(dt){
    s.dead=true;lives--;player.inv=1.5;if(lives<=0)finish(false);
   }else if(!s.enemy){
    const i=enemies.findIndex(e=>e.x===s.x&&e.y===s.y);
-   if(i>=0){enemies.splice(i,1);s.dead=true;score+=100;left--;if(left<=0)finish(true);}
+   if(i>=0){enemies.splice(i,1);respawns.push(10);s.dead=true;score+=100;}
   }
  });
  shots=shots.filter(s=>!s.dead);
+ updateHud();
 }
 function finish(win){over=true;running=false;setTimeout(()=>alert(win?'Победа! Все танки уничтожены. Очки: '+score:'Штаб пал. Игра окончена. Очки: '+score),30);}
 function draw(){
