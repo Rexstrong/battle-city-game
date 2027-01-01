@@ -90,7 +90,7 @@ async function requestLandscape(){
   // Some browsers only allow orientation lock in installed/PWA contexts.
  }
 }
-document.getElementById('rotate-button').addEventListener('click',requestLandscape);
+document.getElementById('rotate-button')?.addEventListener('click',requestLandscape);
 let joystickDir=null,joystickPointer=null;
 function releaseJoystick(){joystickDir=null;joystickPointer=null;stick.style.transform='translate(0px,0px)';}
 const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
