@@ -1,174 +1,132 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Battle City: Вася против всех</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Battle City: Вася против всех</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:16px system-ui;text-align:center;touch-action:manipulation}
-h1{font-size:clamp(20px,5vw,30px);margin:12px 0 4px;color:#f5c542}
-#hud{display:flex;justify-content:center;gap:18px;margin:6px;flex-wrap:wrap}
-canvas{display:block;width:min(94vw,520px);height:auto;max-height:62vh;margin:8px auto;background:#080b0c;border:4px solid #555;image-rendering:pixelated;touch-action:none}
-button{background:#333;color:#fff;border:2px solid #777;border-radius:9px;padding:12px 16px;font-weight:700;font-size:16px}
-#touch-controls{display:flex;align-items:flex-end;justify-content:space-between;width:min(94vw,520px);margin:10px auto 16px;padding:0 8px}
-#joystick{width:142px;height:142px;border-radius:50%;background:radial-gradient(circle,#555 0 42%,#292929 44% 100%);border:3px solid #777;position:relative;touch-action:none;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 12px #111}
-#stick{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#aaa,#555);border:3px solid #ddd;box-shadow:0 3px 8px #000;pointer-events:none;transform:translate(0,0)}
-#fire{background:#8c2525;width:94px;height:94px;border-radius:50%;padding:8px 4px;font-size:17px;border:4px solid #b66;box-shadow:0 4px 10px #000;touch-action:none}
-#actions{display:flex;gap:10px;justify-content:center;margin:8px}
-small{color:#aaa;display:block;margin:6px}
-</style>
-</head>
-<body>
-<h1>⚔ BATTLE CITY</h1>
-<div id="hud"><span>Уровень: <b id="level">1 / 10</b></span><span>Очки: <b id="score">0</b></span><span>Жизни: <b id="lives">3</b></span><span>Враги: <b id="left">8</b></span></div>
-<canvas id="game" width="416" height="416"></canvas>
-<div id="actions"><button id="start">Старт / пауза</button><button id="restart">Заново</button></div>
-<div id="touch-controls">
-<div id="joystick" aria-label="Джойстик управления"><div id="stick"></div></div>
-<button id="fire">ОГОНЬ</button>
-</div>
-<small>Двигай джойстик, чтобы ехать. Клавиши WASD / стрелки и пробел тоже работают.</small>
+*{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:16px system-ui;text-align:center;touch-action:manipulation}h1{font-size:clamp(20px,5vw,30px);margin:10px 0 4px;color:#f5c542}#hud{display:flex;justify-content:center;gap:14px;margin:6px;flex-wrap:wrap;font-size:14px}canvas{display:block;width:min(94vw,560px);height:auto;max-height:62vh;margin:8px auto;background:#080b0c;border:4px solid #555;image-rendering:pixelated;touch-action:none}button{background:#333;color:#fff;border:2px solid #777;border-radius:9px;padding:12px 16px;font-weight:700;font-size:16px}#touch-controls{display:flex;align-items:flex-end;justify-content:space-between;width:min(94vw,560px);margin:10px auto 16px;padding:0 8px}#joystick{width:142px;height:142px;border-radius:50%;background:radial-gradient(circle,#555 0 42%,#292929 44% 100%);border:3px solid #777;position:relative;touch-action:none;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 12px #111}#stick{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#aaa,#555);border:3px solid #ddd;box-shadow:0 3px 8px #000;pointer-events:none}#fire{background:#8c2525;width:94px;height:94px;border-radius:50%;padding:8px 4px;font-size:17px;border:4px solid #b66;box-shadow:0 4px 10px #000;touch-action:none}#actions{display:flex;gap:10px;justify-content:center;margin:8px}small{color:#aaa;display:block;margin:6px}
+</style></head><body>
+<h1>⚔ BATTLE CITY</h1><div id="hud"><span>Игрок: <b id="plv">1 / 10</b></span><span>Враги: <b id="elv">1 / 10</b></span><span>Очки: <b id="score">0</b></span><span>Жизни: <b id="lives">3</b></span><span>Враги на поле: <b id="left">8</b></span></div>
+<canvas id="game" width="520" height="520"></canvas><div id="actions"><button id="start">Старт / пауза</button><button id="restart">Заново</button></div>
+<div id="touch-controls"><div id="joystick" aria-label="Джойстик управления"><div id="stick"></div></div><button id="fire">ОГОНЬ</button></div><small>Джойстик для движения. WASD / стрелки и пробел тоже работают.</small>
 <script>
-(()=>{
-const c=document.getElementById('game'),ctx=c.getContext('2d'),N=13,S=32;
-const LEVEL=1, SPEED_SCALE=10/LEVEL;
-const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left');
-let map,player,enemies,shots,respawns,score,lives,left,running=false,over=false,last=0,spawned=0;
+(()=> {
+const c=document.getElementById('game'),ctx=c.getContext('2d'),N=13,S=40,FIELD=N*S,TANK=25;
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left'),plvEl=document.getElementById('plv'),elvEl=document.getElementById('elv');
+let map,player,enemies,shots,respawns,score,lives,playerLevel,enemyLevel,kills,enemyKills,running=false,over=false,last=0,spawned=0;
 function fresh(){
  map=Array.from({length:N},()=>Array(N).fill(0));
- // 0 empty, 1 brick, 2 steel, 3 water
- for(let y=1;y<12;y++)for(let x=1;x<12;x++){
-  if((x*7+y*11)%13<3 && !(x>=5&&x<=7&&y>=9))map[y][x]=1;
- }
+ for(let y=1;y<12;y++)for(let x=1;x<12;x++)if((x*7+y*11)%13<3&&!(x>=5&&x<=7&&y>=9))map[y][x]=1;
  [[3,2],[4,2],[8,2],[9,2],[2,5],[10,5],[4,7],[8,7],[5,4],[7,4]].forEach(([x,y])=>map[y][x]=2);
- [[5,10],[6,10],[7,10]].forEach(([x,y])=>map[y][x]=0);
- // база
- map[12][5]=0;map[12][6]=0;map[12][7]=0;
- player={x:6,y:11,dir:'up',cool:0,inv:2};
- enemies=[];shots=[];respawns=[];score=0;lives=3;left=8;spawned=0;over=false;updateHud();draw();
+ [[5,10],[6,10],[7,10],[5,12],[6,12],[7,12]].forEach(([x,y])=>map[y][x]=0);
+ player={x:6*S+S/2,y:11*S+S/2,dir:'up',cool:0,inv:2};
+ enemies=[];shots=[];respawns=[];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;spawned=0;over=false;updateHud();draw();
 }
-function updateHud(){
- scoreEl.textContent=score;livesEl.textContent=lives;
- left= enemies.length + respawns.length + (8-spawned);
- leftEl.textContent=left;
+function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=enemies.length+respawns.length+(8-spawned);plvEl.textContent=playerLevel+' / 10';elvEl.textContent=enemyLevel+' / 10';}
+function tileAt(px,py){return map[Math.floor(py/S)]?.[Math.floor(px/S)]??2;}
+function rectHitsWall(x,y){
+ const r=TANK/2-2,pts=[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]];
+ return pts.some(([a,b])=>{const t=tileAt(a,b);return t===1||t===2||t===3;});
 }
-function blocked(x,y){
- if(x<0||y<0||x>=N||y>=N)return true;
- return map[y][x]===2||map[y][x]===3||enemies.some(e=>e.x===x&&e.y===y);
+function tankOverlap(x,y,other){return Math.abs(x-other.x)<TANK-2&&Math.abs(y-other.y)<TANK-2;}
+function canMove(t,x,y){
+ if(x<TANK/2||y<TANK/2||x>FIELD-TANK/2||y>FIELD-TANK/2||rectHitsWall(x,y))return false;
+ if(t===player&&enemies.some(e=>tankOverlap(x,y,e)))return false;
+ if(t!==player&&tankOverlap(x,y,player))return false;
+ if(t!==player&&enemies.some(e=>e!==t&&tankOverlap(x,y,e)))return false;
+ return true;
 }
-function move(tank,dir){
- const [dx,dy]=dirs[dir];tank.dir=dir;
- const x=tank.x+dx,y=tank.y+dy;
- if(!blocked(x,y)&&!(tank===player&&x===6&&y===12)){tank.x=x;tank.y=y;}
+function moveTank(t,dir,dt,speed){
+ t.dir=dir;const [dx,dy]=dirs[dir],dist=speed*dt;
+ // Snap to lane centre before turning, preserving the original tile-based maze.
+ if(dx!==0){const cy=Math.round(t.y/S-.5)*S+S/2;if(Math.abs(cy-t.y)<Math.max(4,dist+1))t.y=cy;}
+ else{const cx=Math.round(t.x/S-.5)*S+S/2;if(Math.abs(cx-t.x)<Math.max(4,dist+1))t.x=cx;}
+ const nx=t.x+dx*dist,ny=t.y+dy*dist;
+ if(canMove(t,nx,ny)){t.x=nx;t.y=ny;return true;}return false;
 }
-function shoot(tank,enemy=false){
- if(tank.cool>0)return;tank.cool=(enemy?0.75:0.25)*SPEED_SCALE;
- const [dx,dy]=dirs[tank.dir];shots.push({x:tank.x,y:tank.y,dx,dy,enemy});
+function bulletSpeed(level){return 34*level;}
+function shoot(t,enemy=false){
+ if(t.cool>0)return;
+ t.cool=enemy?.75:.25;
+ const [dx,dy]=dirs[t.dir];shots.push({x:t.x+dx*(TANK/2+3),y:t.y+dy*(TANK/2+3),dx,dy,enemy,speed:bulletSpeed(enemy?enemyLevel:playerLevel),dead:false});
 }
-let joystickDir=null,joystickTimer=0,joystickPointer=null;
-function action(dir){if(!running||over)return;move(player,dir);draw();}
+let joystickDir=null,joystickPointer=null;
+function releaseJoystick(){joystickDir=null;joystickPointer=null;stick.style.transform='translate(0px,0px)';}
 const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
-function releaseJoystick(){
- joystickDir=null;joystickPointer=null;stick.style.transform='translate(0px,0px)';
-}
-function steerJoystick(e){
- const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- let dx=e.clientX-cx,dy=e.clientY-cy;
- const max=42,len=Math.hypot(dx,dy);
- if(len>max){dx=dx/len*max;dy=dy/len*max;}
- stick.style.transform='translate('+dx+'px,'+dy+'px)';
+function steer(e){
+ const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=42;
+ if(len>max){dx=dx/len*max;dy=dy/len*max;}stick.style.transform='translate('+dx+'px,'+dy+'px)';
  if(len<12){joystickDir=null;return;}
- const next=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
- if(next!==joystickDir){joystickDir=next;joystickTimer=0;if(running&&!over)move(player,next);}
+ joystickDir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
 }
-joystick.addEventListener('pointerdown',e=>{
- e.preventDefault();joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);steerJoystick(e);
-});
-joystick.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer){e.preventDefault();steerJoystick(e);}});
-joystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer)releaseJoystick();});
-joystick.addEventListener('pointercancel',releaseJoystick);
-joystick.addEventListener('lostpointercapture',releaseJoystick);
-document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();if(running&&!over)shoot(player)});
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);steer(e);});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joystickPointer){e.preventDefault();steer(e);}});
+joystick.addEventListener('pointerup',e=>{if(e.pointerId===joystickPointer)releaseJoystick();});joystick.addEventListener('pointercancel',releaseJoystick);joystick.addEventListener('lostpointercapture',releaseJoystick);
+document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();if(running&&!over)shoot(player);});
 document.getElementById('start').onclick=()=>{if(over)return;running=!running;last=performance.now();if(running)requestAnimationFrame(loop);draw();};
-document.getElementById('restart').onclick=()=>{fresh();running=true;last=performance.now();requestAnimationFrame(loop)};
-document.addEventListener('keydown',e=>{
- const k=e.key.toLowerCase(),d=({arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'})[k];
- if(d){e.preventDefault();action(d)}if(k===' '){e.preventDefault();if(running&&!over)shoot(player)}
-});
+document.getElementById('restart').onclick=()=>{fresh();running=true;last=performance.now();requestAnimationFrame(loop);};
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),d=({arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'})[k];if(d){e.preventDefault();joystickDir=d;}if(k===' '){e.preventDefault();if(running&&!over)shoot(player);}});
+document.addEventListener('keyup',e=>{if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(e.key.toLowerCase()))joystickDir=null;});
 function addEnemy(){
- if(enemies.length>=4)return false;
- const points=[0,6,12];
- for(let i=0;i<points.length;i++){
-  const x=points[(spawned+i)%points.length],y=0;
-  if(!blocked(x,y)){
-   enemies.push({x,y,dir:'down',cool:(0.6+Math.random())*SPEED_SCALE,moveT:0});
-   return true;
-  }
- }
- return false;
+ if(enemies.length>=4)return false;const pts=[0,6,12];
+ for(let i=0;i<pts.length;i++){const x=pts[(spawned+i)%pts.length],y=0,px=x*S+S/2,py=S/2;
+  const temp={x:px,y:py};if(!rectHitsWall(px,py)&&!enemies.some(e=>tankOverlap(px,py,e))&&!tankOverlap(px,py,player)){enemies.push({x:px,y:py,dir:'down',cool:.75,moveT:0,think:0});return true;}
+ }return false;
 }
-function enemySpawn(){
- if(enemies.length>=4)return;
- if(spawned<8){
-  if(addEnemy())spawned++;
-  return;
- }
- const ready=respawns.findIndex(t=>t<=0);
- if(ready>=0&&addEnemy())respawns.splice(ready,1);
+function enemySpawn(){if(enemies.length>=4)return;if(spawned<8){if(addEnemy())spawned++;return;}const i=respawns.findIndex(t=>t<=0);if(i>=0&&addEnemy())respawns.splice(i,1);}
+function levelUp(){
+ playerLevel=Math.min(10,1+Math.floor(kills/10));
+ enemyLevel=Math.min(10,1+Math.floor(kills/15));
 }
 function update(dt){
  player.cool=Math.max(0,player.cool-dt);player.inv=Math.max(0,player.inv-dt);
- respawns=respawns.map(t=>t-dt);
- if(joystickDir){joystickTimer-=dt;if(joystickTimer<=0){move(player,joystickDir);joystickTimer=.16*SPEED_SCALE;}}
- enemySpawn();
+ if(joystickDir)moveTank(player,joystickDir,dt,12*playerLevel);
+ respawns=respawns.map(t=>t-dt);enemySpawn();
  enemies.forEach(e=>{
-  e.cool-=dt;e.moveT-=dt;
-  if(e.moveT<=0){e.moveT=(.35+Math.random()*.35)*SPEED_SCALE;let d=e.dir;
-   if(Math.random()<.35)d=['up','down','left','right'][Math.floor(Math.random()*4)];
-   const [dx,dy]=dirs[d],nx=e.x+dx,ny=e.y+dy;
-   if(!blocked(nx,ny)&&!(nx===6&&ny>=11)){e.x=nx;e.y=ny;e.dir=d;}
-   else e.dir=['up','down','left','right'][Math.floor(Math.random()*4)];
-  }
+  e.cool-=dt;e.moveT-=dt;e.think-=dt;
+  if(e.moveT<=0){e.moveT=.22;const moved=moveTank(e,e.dir,dt*12*enemyLevel,7*enemyLevel);if(!moved||e.think<=0){e.dir=['up','down','left','right'][Math.floor(Math.random()*4)];e.think=.5+Math.random()*1.1;}}
   if(e.cool<=0){e.dir=Math.abs(player.x-e.x)>Math.abs(player.y-e.y)?(player.x<e.x?'left':'right'):(player.y<e.y?'up':'down');shoot(e,true);}
  });
  shots.forEach(s=>{
-  s.t=(s.t||0)+dt;if(s.t<.09)return;s.t=0;s.x+=s.dx;s.y+=s.dy;
-  if(s.x<0||s.y<0||s.x>=N||s.y>=N){s.dead=true;return;}
-  if(map[s.y][s.x]===1){map[s.y][s.x]=0;s.dead=true;return;}
-  if(map[s.y][s.x]===2||map[s.y][s.x]===3){s.dead=true;return;}
-  if(s.enemy&&s.x===player.x&&s.y===player.y&&player.inv<=0){
-   s.dead=true;lives--;player.inv=1.5;if(lives<=0)finish(false);
-  }else if(!s.enemy){
-   const i=enemies.findIndex(e=>e.x===s.x&&e.y===s.y);
-   if(i>=0){enemies.splice(i,1);respawns.push(10);s.dead=true;score+=100;}
+  const dist=s.speed*dt,steps=Math.max(1,Math.ceil(dist/5)),step=dist/steps;
+  for(let i=0;i<steps&&!s.dead;i++){
+   s.x+=s.dx*step;s.y+=s.dy*step;
+   if(s.x<0||s.y<0||s.x>=FIELD||s.y>=FIELD){s.dead=true;break;}
+   const tx=Math.floor(s.x/S),ty=Math.floor(s.y/S),v=map[ty]?.[tx]??2;
+   if(v===1){map[ty][tx]=0;s.dead=true;break;}
+   if(v===2||v===3){s.dead=true;break;}
+   if(s.enemy&&Math.abs(s.x-player.x)<TANK/2&&Math.abs(s.y-player.y)<TANK/2&&player.inv<=0){
+    s.dead=true;lives--;player.inv=1.5;if(lives<=0)finish(false);
+   }else if(!s.enemy){const i=enemies.findIndex(e=>Math.abs(s.x-e.x)<TANK/2&&Math.abs(s.y-e.y)<TANK/2);if(i>=0){enemies.splice(i,1);respawns.push(10);s.dead=true;score+=100;kills++;levelUp();}}
   }
  });
- shots=shots.filter(s=>!s.dead);
- updateHud();
+ shots=shots.filter(s=>!s.dead);updateHud();
 }
-function finish(win){over=true;running=false;setTimeout(()=>alert(win?'Победа! Все танки уничтожены. Очки: '+score:'Штаб пал. Игра окончена. Очки: '+score),30);}
+function finish(win){over=true;running=false;setTimeout(()=>alert(win?'Победа! Очки: '+score:'Штаб пал. Игра окончена. Очки: '+score),30);}
 function draw(){
- ctx.fillStyle='#080b0c';ctx.fillRect(0,0,416,416);
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  const v=map[y][x];if(v===1){ctx.fillStyle='#a65328';ctx.fillRect(x*S+1,y*S+1,S-2,S-2);ctx.strokeStyle='#5b2b18';ctx.strokeRect(x*S+2,y*S+16,S-4,1);ctx.strokeRect(x*S+16,y*S+2,1,S-4);}
-  if(v===2){ctx.fillStyle='#9aa5ae';ctx.fillRect(x*S+1,y*S+1,S-2,S-2);ctx.fillStyle='#d2d8dc';ctx.fillRect(x*S+5,y*S+5,22,22);}
-  if(v===3){ctx.fillStyle='#1764a0';ctx.fillRect(x*S,y*S,S,S);}
+ ctx.fillStyle='#080b0c';ctx.fillRect(0,0,FIELD,FIELD);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=map[y][x],px=x*S,py=y*S;
+  if(v===1){ctx.fillStyle='#a65328';ctx.fillRect(px+1,py+1,S-2,S-2);ctx.strokeStyle='#5b2b18';ctx.lineWidth=2;for(let yy=9;yy<S;yy+=14){ctx.beginPath();ctx.moveTo(px+2,py+yy);ctx.lineTo(px+S-2,py+yy);ctx.stroke();}ctx.beginPath();ctx.moveTo(px+S/2,py+2);ctx.lineTo(px+S/2,py+9);ctx.moveTo(px+S/4,py+10);ctx.lineTo(px+S/4,py+22);ctx.moveTo(px+S*.75,py+24);ctx.lineTo(px+S*.75,py+S-2);ctx.stroke();}
+  if(v===2){ctx.fillStyle='#7c8992';ctx.fillRect(px+1,py+1,S-2,S-2);ctx.fillStyle='#b9c2c8';ctx.fillRect(px+5,py+5,S-10,S-10);ctx.strokeStyle='#58636b';ctx.strokeRect(px+5,py+5,S-10,S-10);}
+  if(v===3){ctx.fillStyle='#1764a0';ctx.fillRect(px,py,S,S);}
  }
- // штаб
- ctx.fillStyle='#e6c84a';ctx.fillRect(5*S+5,12*S+5,22,22);ctx.fillStyle='#222';ctx.fillText('★',5*S+10,12*S+22);
- function tank(t,color){
-  ctx.save();ctx.translate(t.x*S+16,t.y*S+16);ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
-  ctx.fillStyle=color;ctx.fillRect(-12,-13,24,26);ctx.fillStyle='#222';ctx.fillRect(-8,-9,16,18);
-  ctx.fillStyle=color;ctx.fillRect(-3,-17,6,16);ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.fillStyle='#e6c84a';ctx.fillRect(5*S+5,12*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText('★',5*S+9,12*S+29);
+ function tank(t,isPlayer,level){
+  const color=isPlayer?['#f1d34a','#f7b733','#ed8a24','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'][level-1]:['#e34b3f','#bd3d35','#a83c83','#8d5be8','#477bd1','#4da58c','#d0a33b','#d16a36','#aaa','#f2f2f2'][level-1];
+  ctx.save();ctx.translate(t.x,t.y);ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
+  ctx.fillStyle='#222';ctx.fillRect(-TANK/2-3,-TANK/2,6,TANK);ctx.fillRect(TANK/2-3,-TANK/2,6,TANK);
+  ctx.fillStyle=color;ctx.fillRect(-TANK/2,-TANK/2,TANK,TANK);
+  ctx.fillStyle='#242424';ctx.fillRect(-TANK/2+5,-TANK/2+5,TANK-10,TANK-10);
+  ctx.fillStyle=color;ctx.fillRect(-5,-TANK/2-7,10,TANK/2+9);
+  ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();
+  if(level>=4){ctx.strokeStyle='#eee';ctx.lineWidth=2;ctx.strokeRect(-TANK/2+2,-TANK/2+2,TANK-4,TANK-4);}
+  if(level>=7){ctx.fillStyle='#f5e6a0';ctx.fillRect(-TANK/2+2,-TANK/2+2,5,5);ctx.fillRect(TANK/2-7,-TANK/2+2,5,5);}
+  if(level>=10){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.stroke();}
+  ctx.restore();
  }
- enemies.forEach(e=>tank(e,'#e34b3f'));
- if(player.inv<=0||Math.floor(performance.now()/100)%2===0)tank(player,'#f1d34a');
- shots.forEach(s=>{ctx.fillStyle=s.enemy?'#ff8b6b':'#fff';ctx.beginPath();ctx.arc(s.x*S+16,s.y*S+16,5,0,Math.PI*2);ctx.fill();});
- if(!running&&!over){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(32,176,352,64);ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText('НАЖМИ «СТАРТ»',208,215);ctx.textAlign='left';}
+ enemies.forEach(e=>tank(e,false,enemyLevel));if(player.inv<=0||Math.floor(performance.now()/100)%2===0)tank(player,true,playerLevel);
+ shots.forEach(s=>{ctx.fillStyle=s.enemy?'#ff8b6b':'#fff';ctx.beginPath();ctx.arc(s.x,s.y,4,0,Math.PI*2);ctx.fill();});
+ if(!running&&!over){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(55,220,410,80);ctx.fillStyle='#fff';ctx.font='bold 24px system-ui';ctx.textAlign='center';ctx.fillText('НАЖМИ «СТАРТ»',260,268);ctx.textAlign='left';}
 }
 function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();if(running)requestAnimationFrame(loop);}
 fresh();
 })();
-</script>
-</body></html>
+</script></body></html>
