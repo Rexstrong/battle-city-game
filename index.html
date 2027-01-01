@@ -12,7 +12,7 @@ const c=document.getElementById('game'),ctx=c.getContext('2d'),N=13,S=40,FIELD=N
 const ENEMY_SPAWNS=[1,6,11];
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left'),plvEl=document.getElementById('plv'),elvEl=document.getElementById('elv'),phpEl=document.getElementById('php');
-let map,brickHp,player,enemies,shots,respawns,score,lives,playerLevel,enemyLevel,kills,enemyKills,running=false,over=false,last=0,spawned=0;
+let map,brickHp,player,enemies,shots,spawnTimers,score,lives,playerLevel,enemyLevel,kills,enemyKills,running=false,over=false,last=0;
 function playerHealthForLevel(level){return level<=3?3:level<=7?5:7;}
 function enemyHealthForLevel(level){return level<=3?2:level<=7?3:4;}
 function fresh(){
@@ -35,9 +35,9 @@ function fresh(){
   }
  }
  player={x:6*S+S/2,y:11*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
- enemies=[];shots=[];respawns=[];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;spawned=0;over=false;updateHud();draw();
+ enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;over=false;updateHud();draw();
 }
-function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=enemies.length+respawns.length+(INITIAL_ENEMIES-spawned);plvEl.textContent=playerLevel+' / 10';elvEl.textContent=enemyLevel+' / 10';phpEl.textContent=player.hp+' / '+player.maxHp;}
+function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=enemies.length;plvEl.textContent=playerLevel+' / 10';elvEl.textContent=enemyLevel+' / 10';phpEl.textContent=player.hp+' / '+player.maxHp;}
 function tileAt(px,py){return map[Math.floor(py/S)]?.[Math.floor(px/S)]??2;}
 function rectHitsWall(x,y){
  const r=TANK/2-2,pts=[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]];
@@ -99,10 +99,11 @@ function addEnemy(slot){
  return true;
 }
 function enemySpawn(){
- if(enemies.length>=INITIAL_ENEMIES)return;
- if(spawned<INITIAL_ENEMIES){if(addEnemy(spawned))spawned++;return;}
- const i=respawns.findIndex(r=>r.time<=0);
- if(i>=0&&addEnemy(respawns[i].slot))respawns.splice(i,1);
+ for(let slot=0;slot<ENEMY_SPAWNS.length;slot++){
+  if(spawnTimers[slot]>0)continue;
+  if(enemies.some(e=>e.spawnSlot===slot))continue;
+  addEnemy(slot);
+ }
 }
 // Temporary accelerated progression for balance testing.
 const PLAYER_KILLS_PER_LEVEL=3;
@@ -184,7 +185,7 @@ function exploreDirection(e){
 function update(dt){
  player.cool=Math.max(0,player.cool-dt);player.inv=Math.max(0,player.inv-dt);
  if(joystickDir)moveTank(player,joystickDir,dt,32.5*playerLevel);
- respawns=respawns.map(r=>({...r,time:r.time-dt}));enemySpawn();
+ spawnTimers=spawnTimers.map(t=>Math.max(0,t-dt));enemySpawn();
  enemies.forEach(e=>{
   e.cool=Math.max(0,e.cool-dt);
   const here=cellOf(e.x,e.y),cellKey=here.y*N+here.x;
@@ -237,7 +238,7 @@ function update(dt){
     if(player.hp<=0){lives--;player.hp=player.maxHp;player.inv=1.5;if(lives<=0)finish(false);}
    }else if(!s.enemy){const i=enemies.findIndex(e=>Math.abs(s.x-e.x)<TANK/2&&Math.abs(s.y-e.y)<TANK/2);if(i>=0){
     const target=enemies[i];target.hp--;s.dead=true;
-    if(target.hp<=0){enemies.splice(i,1);respawns.push({time:10,slot:target.spawnSlot});score+=100;kills++;levelUp();}
+    if(target.hp<=0){enemies.splice(i,1);spawnTimers[target.spawnSlot]=10;score+=100;kills++;levelUp();}
    }}
   }
  });
