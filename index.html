@@ -14,7 +14,14 @@ const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left'),plvEl=document.getElementById('plv'),elvEl=document.getElementById('elv'),phpEl=document.getElementById('php');
 let map,brickHp,player,enemies,shots,spawnTimers,score,lives,playerLevel,enemyLevel,kills,enemyKills,eagleHp,running=false,over=false,last=0;
 function playerHealthForLevel(level){return level<=3?3:level<=7?5:7;}
-function enemyHealthForLevel(level){return level<=3?2:level<=7?3:4;}
+function enemyHealthForLevel(tier){return tier===1?2:tier===2?3:4;}
+function enemyTierForKills(totalKills){
+ const oldLevel=1+Math.floor(totalKills/ENEMY_KILLS_PER_LEVEL);
+ return oldLevel<=3?1:oldLevel<=7?2:3;
+}
+const ENEMY_MOVE_SPEED=[0,17.5,48.125,78.75];
+const ENEMY_BULLET_SPEED=[0,328.5,533.25,738];
+const ENEMY_RELOAD=[0,2.8333333333,2.0833333333,1.6666666667];
 function fresh(){
  map=Array.from({length:N},()=>Array(N).fill(0));
  brickHp=Array.from({length:N},()=>Array(N).fill(0));
@@ -37,7 +44,7 @@ function fresh(){
  player={x:6*S+S/2,y:11*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
  enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;eagleHp=5;over=false;updateHud();draw();
 }
-function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=enemies.length;plvEl.textContent=playerLevel+' / 10';elvEl.textContent=enemyLevel+' / 10';phpEl.textContent=player.hp+' / '+player.maxHp;}
+function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=enemies.length;plvEl.textContent=playerLevel+' / 10';elvEl.textContent=enemyLevel+' / 3';phpEl.textContent=player.hp+' / '+player.maxHp;}
 function tileAt(px,py){return map[Math.floor(py/S)]?.[Math.floor(px/S)]??2;}
 function rectHitsWall(x,y){
  const r=TANK/2-2,pts=[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]];
@@ -61,16 +68,15 @@ function moveTank(t,dir,dt,speed){
 }
 function bulletSpeed(level){return 2.25*(120+(level-1)*26);}
 function reloadTime(level,enemy=false){
+ if(enemy)return ENEMY_RELOAD[Math.max(1,Math.min(3,level))];
  const safeLevel=Math.max(1,Math.min(10,level));
  const progress=(safeLevel-1)/9;
- const slow=enemy?3.0:2.0;
- const fast=enemy?1.5:1.0;
- return slow+(fast-slow)*progress;
+ return 2.0+(1.0-2.0)*progress;
 }
 function shoot(t,enemy=false){
  if(t.cool>0)return;
  t.cool=reloadTime(enemy?enemyLevel:playerLevel,enemy);
- const [dx,dy]=dirs[t.dir];shots.push({x:t.x+dx*(TANK/2+3),y:t.y+dy*(TANK/2+3),dx,dy,enemy,speed:bulletSpeed(enemy?enemyLevel:playerLevel),dead:false});
+ const [dx,dy]=dirs[t.dir];shots.push({x:t.x+dx*(TANK/2+3),y:t.y+dy*(TANK/2+3),dx,dy,enemy,speed:enemy?ENEMY_BULLET_SPEED[enemyLevel]:bulletSpeed(playerLevel),dead:false});
 }
 let joystickDir=null,joystickPointer=null;
 function releaseJoystick(){joystickDir=null;joystickPointer=null;stick.style.transform='translate(0px,0px)';}
@@ -111,7 +117,7 @@ const ENEMY_KILLS_PER_LEVEL=5;
 function levelUp(){
  const oldPlayerMax=player.maxHp;
  playerLevel=Math.min(10,1+Math.floor(kills/PLAYER_KILLS_PER_LEVEL));
- enemyLevel=Math.min(10,1+Math.floor(kills/ENEMY_KILLS_PER_LEVEL));
+ enemyLevel=enemyTierForKills(kills);
  player.maxHp=playerHealthForLevel(playerLevel);
  player.hp=Math.min(player.maxHp,player.hp+(player.maxHp-oldPlayerMax));
  enemies.forEach(e=>{
@@ -245,7 +251,7 @@ function update(dt){
   const nextCell=enemyPath(e);
   const waypoint=nextCell||(e.target&&here.x===e.target.x&&here.y===e.target.y?e.target:null);
   if(waypoint){
-   const result=moveEnemyToWaypoint(e,waypoint,dt,8.75*enemyLevel);
+   const result=moveEnemyToWaypoint(e,waypoint,dt,ENEMY_MOVE_SPEED[enemyLevel]);
    if(result==='blocked'){
     e.stuck+=dt;
     if(e.stuck>.65){e.target=null;e.navTimer=0;e.stuck=0;}
