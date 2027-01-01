@@ -91,7 +91,7 @@ document.addEventListener('keyup',e=>{if(['arrowup','arrowdown','arrowleft','arr
 function addEnemy(){
  if(enemies.length>=3)return false;const pts=[0,4,8,12];
  for(let i=0;i<pts.length;i++){const x=pts[(spawned+i)%pts.length],y=0,px=x*S+S/2,py=S/2;
-  const temp={x:px,y:py};if(!rectHitsWall(px,py)&&!enemies.some(e=>tankOverlap(px,py,e))&&!tankOverlap(px,py,player)){const hp=enemyHealthForLevel(enemyLevel);enemies.push({x:px,y:py,dir:'down',cool:.75,moveT:0,think:0,hp,maxHp:hp});return true;}
+  const temp={x:px,y:py};if(!rectHitsWall(px,py)&&!enemies.some(e=>tankOverlap(px,py,e))&&!tankOverlap(px,py,player)){const hp=enemyHealthForLevel(enemyLevel);enemies.push({x:px,y:py,dir:'down',cool:.75,moveT:0,think:0,hp,maxHp:hp,visited:{},target:null,navTimer:0,stuck:0});return true;}
  }return false;
 }
 function enemySpawn(){if(enemies.length>=3)return;if(spawned<INITIAL_ENEMIES){if(addEnemy())spawned++;return;}const i=respawns.findIndex(t=>t<=0);if(i>=0&&addEnemy())respawns.splice(i,1);}
@@ -112,21 +112,48 @@ function levelUp(){
 }
 function cellOf(x,y){return {x:Math.max(0,Math.min(N-1,Math.floor(x/S))),y:Math.max(0,Math.min(N-1,Math.floor(y/S)))};}
 function walkable(x,y){if(x<0||y<0||x>=N||y>=N)return false;return map[y][x]===0&&!rectHitsWall(x*S+S/2,y*S+S/2);}
-function enemyPath(e){
- const start=cellOf(e.x,e.y),goal=cellOf(player.x,player.y),key=(x,y)=>y*N+x;
- const prev=new Map(),queue=[[start.x,start.y]];prev.set(key(start.x,start.y),null);
- let found=null;
+function routeTo(start,goal){
+ const key=(x,y)=>y*N+x,prev=new Map(),queue=[[start.x,start.y]];
+ prev.set(key(start.x,start.y),null);
  for(let i=0;i<queue.length;i++){
-  const [x,y]=queue[i];if(x===goal.x&&y===goal.y){found=[x,y];break;}
+  const [x,y]=queue[i];
+  if(x===goal.x&&y===goal.y){
+   const path=[];let cur=[x,y];
+   while(cur){path.push({x:cur[0],y:cur[1]});cur=prev.get(key(cur[0],cur[1]));}
+   path.reverse();return path;
+  }
   for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
    const nx=x+dx,ny=y+dy,k=key(nx,ny);
    if(!walkable(nx,ny)||prev.has(k))continue;
    prev.set(k,[x,y]);queue.push([nx,ny]);
   }
  }
- if(!found)return null;
- let cur=found;
- while(true){const p=prev.get(key(cur[0],cur[1]));if(!p)return null;if(p[0]===start.x&&p[1]===start.y)return {x:cur[0],y:cur[1]};cur=p;}
+ return [];
+}
+function chooseExploreTarget(e){
+ const start=cellOf(e.x,e.y),key=(x,y)=>y*N+x,queue=[[start.x,start.y]],dist=new Map();
+ dist.set(key(start.x,start.y),0);
+ const cells=[];
+ for(let i=0;i<queue.length;i++){
+  const [x,y]=queue[i],d=dist.get(key(x,y));
+  if(d>=2)cells.push({x,y,d,seen:e.visited[key(x,y)]||0});
+  for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
+   const nx=x+dx,ny=y+dy,k=key(nx,ny);
+   if(!walkable(nx,ny)||dist.has(k))continue;
+   dist.set(k,d+1);queue.push([nx,ny]);
+  }
+ }
+ if(!cells.length)return null;
+ cells.sort((a,b)=>(a.seen-b.seen)||(b.d-a.d));
+ const bestSeen=cells[0].seen,bestDist=cells.find(v=>v.seen===bestSeen)?.d||2;
+ const pool=cells.filter(v=>v.seen===bestSeen&&v.d>=Math.max(2,bestDist-2));
+ const chosen=pool[Math.floor(Math.random()*pool.length)]||cells[0];
+ return {x:chosen.x,y:chosen.y};
+}
+function enemyPath(e){
+ if(!e.target)return null;
+ const path=routeTo(cellOf(e.x,e.y),e.target);
+ return path.length>1?path[1]:null;
 }
 function clearShot(ax,ay,bx,by){
  if(Math.abs(ax-bx)>TANK/2&&Math.abs(ay-by)>TANK/2)return false;
@@ -150,25 +177,44 @@ function update(dt){
  if(joystickDir)moveTank(player,joystickDir,dt,32.5*playerLevel);
  respawns=respawns.map(t=>t-dt);enemySpawn();
  enemies.forEach(e=>{
-  e.cool=Math.max(0,e.cool-dt);e.think-=dt;
-  const firingDirection=aimAtPlayer(e);
-  if(firingDirection){e.dir=firingDirection;if(e.cool<=0)shoot(e,true);}
-  else{
-   const nextCell=enemyPath(e);
-   if(nextCell){
-    const tx=nextCell.x*S+S/2,ty=nextCell.y*S+S/2;
-    const dx=tx-e.x,dy=ty-e.y;
-    if(Math.abs(dx)>4)e.dir=dx<0?'left':'right';
-    else if(Math.abs(dy)>4)e.dir=dy<0?'up':'down';
-    if(!moveTank(e,e.dir,dt,8.75*enemyLevel)){e.think=0;}
-   }else{
-    if(e.think<=0){e.dir=exploreDirection(e);e.think=.7+Math.random()*.5;}
-    if(!moveTank(e,e.dir,dt,8.75*enemyLevel)){e.dir=exploreDirection(e);e.think=.2;}
-   }
-   // Suppressive fire while advancing; walls and other obstacles still stop bullets.
-   if(e.cool<=0){const [dx,dy]=dirs[e.dir];const aligned=Math.abs(dx)>0?Math.abs(e.y-player.y)<S*.45:Math.abs(e.x-player.x)<S*.45;if(aligned)shoot(e,true);}
+  e.cool=Math.max(0,e.cool-dt);
+  const here=cellOf(e.x,e.y),cellKey=here.y*N+here.x;
+  e.visited[cellKey]=(e.visited[cellKey]||0)+dt;
+  e.navTimer-=dt;
+  const atTarget=e.target&&here.x===e.target.x&&here.y===e.target.y;
+  if(atTarget){e.visited[cellKey]=(e.visited[cellKey]||0)+4;e.target=null;e.navTimer=0;}
+  if(e.navTimer<=0||!e.target){
+   e.navTimer=.35+Math.random()*.2;
+   if(!e.target)e.target=chooseExploreTarget(e);
   }
- });
+
+  // Hull follows an exploration route instead of chasing the player.
+  let moveDir=null;
+  const nextCell=enemyPath(e);
+  if(nextCell){
+   const tx=nextCell.x*S+S/2,ty=nextCell.y*S+S/2;
+   const dx=tx-e.x,dy=ty-e.y;
+   if(Math.abs(dx)>4)moveDir=dx<0?'left':'right';
+   else if(Math.abs(dy)>4)moveDir=dy<0?'up':'down';
+   else {e.target=null;e.navTimer=0;}
+  }
+  if(moveDir){
+   if(moveTank(e,moveDir,dt,8.75*enemyLevel)){e.stuck=0;}
+   else{
+    e.stuck+=dt;
+    if(e.stuck>.65){e.target=null;e.navTimer=0;e.stuck=0;}
+   }
+  }else if(!nextCell){
+   e.target=null;e.navTimer=0;
+  }
+
+  // Shoot only along a clear line. Briefly turn to fire, then resume patrol.
+  const firingDirection=aimAtPlayer(e);
+  if(firingDirection&&e.cool<=0){
+   const travelDir=e.dir;
+   e.dir=firingDirection;shoot(e,true);e.dir=travelDir;
+  }
+ }
  shots.forEach(s=>{
   const dist=s.speed*dt,steps=Math.max(1,Math.ceil(dist/5)),step=dist/steps;
   for(let i=0;i<steps&&!s.dead;i++){
