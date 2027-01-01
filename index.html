@@ -234,7 +234,7 @@ function update(dt){
   }
 
   // The Eagle is the primary objective; the player remains a secondary target.
-  const firingDirection=aimAtPlayer(e)||aimAtEagle(e);
+  const firingDirection=aimAtEagle(e)||aimAtPlayer(e);
   if(firingDirection&&e.cool<=0){
    const travelDir=e.dir;
    e.dir=firingDirection;shoot(e,true);e.dir=travelDir;
