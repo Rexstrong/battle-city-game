@@ -26,32 +26,7 @@ function fresh(){
  map=Array.from({length:N},()=>Array(N).fill(0));
  brickHp=Array.from({length:N},()=>Array(N).fill(0));
  const setSym=(y,x,type)=>{map[y][x]=type;map[y][N-1-x]=type;if(type===1){brickHp[y][x]=5;brickHp[y][N-1-x]=5;}};
- // 15x15 map traced from the user's final sketch.
- // Orange regions are destructible brick walls; dark regions are open lanes.
- const wallRows=[
-  "...............",
-  "#..............",
-  "##.##......####",
-  "...##########..",
-  ".####......####",
-  "...############",
-  "...####...####.",
-  ".....####.#####",
-  "####.#.##.####.",
-  "....#.######.##",
-  ".#####.#####.##",
-  ".#####.#..##.#.",
-  "....###########",
-  "####......###..",
-  "...........##.#"
- ];
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  if(wallRows[y][x]==='#'){map[y][x]=1;brickHp[y][x]=5;}
- }
- // Keep two edge cells open as a narrow route around the left-side wall runs,
- // so every enemy spawn can still reach the Eagle through the maze.
- map[8][0]=0;brickHp[8][0]=0;
- map[13][0]=0;brickHp[13][0]=0;
+ // Completely open arena: no internal brick walls or blocks.
  player={x:7*S+S/2,y:13*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
  enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;eagleHp=5;over=false;updateHud();draw();
 }
