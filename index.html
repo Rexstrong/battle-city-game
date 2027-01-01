@@ -128,16 +128,48 @@ function draw(){
  }
  ctx.fillStyle='#e6c84a';ctx.fillRect(5*S+5,12*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText('★',5*S+9,12*S+29);
  function tank(t,isPlayer,level){
-  const color=isPlayer?['#f1d34a','#f7b733','#ed8a24','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'][level-1]:['#e34b3f','#bd3d35','#a83c83','#8d5be8','#477bd1','#4da58c','#d0a33b','#d16a36','#aaa','#f2f2f2'][level-1];
+  const color=isPlayer?['#e7c34b','#f2a928','#e87824','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'][level-1]:['#d94a3d','#b93630','#a83c83','#8d5be8','#477bd1','#4da58c','#d0a33b','#d16a36','#aaa','#f2f2f2'][level-1];
+  const shade=isPlayer?'#8a6825':'#69251f',light=isPlayer?'#ffe58a':'#ff9b83';
+  const sprite=[
+   '................',
+   '...TT..DD..TT...',
+   '...TT..DD..TT...',
+   '...TT..DD..TT...',
+   '...TT..DD..TT...',
+   '...TT..DD..TT...',
+   'TTTTTTBBBBTTTTTT',
+   'TTTTBBBBBBBBTTTT',
+   'TTTTBBBBBBBBTTTT',
+   'TTTTBBCCCCBBTTTT',
+   'TTTTBBCCCCBBTTTT',
+   'TTTTBBBBBBBBTTTT',
+   'TTTTBBBBBBBBTTTT',
+   'TTTTBBBBBBBBTTTT',
+   '...TTBBBBBBTT...',
+   '...TT......TT...'
+  ];
   ctx.save();ctx.translate(t.x,t.y);ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
-  ctx.fillStyle='#222';ctx.fillRect(-TANK/2-3,-TANK/2,6,TANK);ctx.fillRect(TANK/2-3,-TANK/2,6,TANK);
-  ctx.fillStyle=color;ctx.fillRect(-TANK/2,-TANK/2,TANK,TANK);
-  ctx.fillStyle='#242424';ctx.fillRect(-TANK/2+5,-TANK/2+5,TANK-10,TANK-10);
-  ctx.fillStyle=color;ctx.fillRect(-5,-TANK/2-7,10,TANK/2+9);
-  ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();
-  if(level>=4){ctx.strokeStyle='#eee';ctx.lineWidth=2;ctx.strokeRect(-TANK/2+2,-TANK/2+2,TANK-4,TANK-4);}
-  if(level>=7){ctx.fillStyle='#f5e6a0';ctx.fillRect(-TANK/2+2,-TANK/2+2,5,5);ctx.fillRect(TANK/2-7,-TANK/2+2,5,5);}
-  if(level>=10){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.stroke();}
+  const px=2,ox=-16,oy=-16;
+  for(let y=0;y<sprite.length;y++)for(let x=0;x<sprite[y].length;x++){
+   const p=sprite[y][x];if(p==='.')continue;
+   if(p==='T'){
+    ctx.fillStyle='#202326';ctx.fillRect(ox+x*px,oy+y*px,px,px);
+    if((y+x)%3!==0){ctx.fillStyle='#697078';ctx.fillRect(ox+x*px,oy+y*px,px,1);}
+   }else if(p==='B'){
+    ctx.fillStyle=color;ctx.fillRect(ox+x*px,oy+y*px,px,px);
+    if((x+y)%5===0){ctx.fillStyle=light;ctx.fillRect(ox+x*px,oy+y*px,px,1);}
+   }else if(p==='C'){
+    ctx.fillStyle=shade;ctx.fillRect(ox+x*px,oy+y*px,px,px);
+    if((x+y)%2===0){ctx.fillStyle=color;ctx.fillRect(ox+x*px,oy+y*px,px,1);}
+   }else if(p==='D'){
+    ctx.fillStyle='#25292b';ctx.fillRect(ox+x*px,oy+y*px,px,px);
+    ctx.fillStyle=light;ctx.fillRect(ox+x*px,oy+y*px,px,1);
+   }
+  }
+  // Tiny level markings keep progression visible without hiding the tank artwork.
+  if(level>=4){ctx.fillStyle='#f4e7b0';ctx.fillRect(-13,10,3,3);ctx.fillRect(10,10,3,3);}
+  if(level>=7){ctx.fillStyle='#fff';ctx.fillRect(-13,-13,3,3);ctx.fillRect(10,-13,3,3);}
+  if(level>=10){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(-16,-16,32,32);}
   ctx.restore();
  }
  enemies.forEach(e=>tank(e,false,enemyLevel));if(player.inv<=0||Math.floor(performance.now()/100)%2===0)tank(player,true,playerLevel);
