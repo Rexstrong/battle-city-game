@@ -323,95 +323,104 @@ function draw(){
  }
  ctx.fillStyle=eagleHp>0?'#e6c84a':'#555';ctx.fillRect(7*S+5,14*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText(eagleHp>0?'★':'✖',7*S+9,14*S+29);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText('ОРЁЛ: '+Math.max(0,eagleHp),7*S-4,14*S+39);
  function tank(t,isPlayer,level){
-  const L=Math.max(1,Math.min(10,level));
-  const playerColors=['#e7c34b','#f2a928','#e87824','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'];
-  const enemyColors=['#d94a3d','#b93630','#a83c83','#8d5be8','#477bd1','#4da58c','#d0a33b','#d16a36','#aaa','#f2f2f2'];
-  const color=(isPlayer?playerColors:enemyColors)[L-1];
-  const shade=isPlayer?'#8a6825':'#69251f',light=isPlayer?'#ffe58a':'#ff9b83';
-  const sprite=[
-   '................',
-   '...TT..DD..TT...',
-   '...TT..DD..TT...',
-   '...TT..DD..TT...',
-   '...TT..DD..TT...',
-   '...TT..DD..TT...',
-   'TTTTTTBBBBTTTTTT',
-   'TTTTBBBBBBBBTTTT',
-   'TTTTBBBBBBBBTTTT',
-   'TTTTBBCCCCBBTTTT',
-   'TTTTBBCCCCBBTTTT',
-   'TTTTBBBBBBBBTTTT',
-   'TTTTBBBBBBBBTTTT',
-   'TTTTBBBBBBBBTTTT',
-   '...TTBBBBBBTT...',
-   '...TT......TT...'
+  const L=Math.max(1,Math.min(isPlayer?10:3,level));
+  // Restrained military greens: olive, Soviet protective green and darker field shades.
+  const playerPalette=['#667b3e','#60783a','#58743a','#52703a','#4d6c38','#486638','#426137','#3d5d35','#385633','#334f30'];
+  const enemyPalette=['#78804a','#687642','#586b3b'];
+  const hull=(isPlayer?playerPalette:enemyPalette)[L-1];
+  const hullLight=isPlayer?'#8b9b61':'#92946a';
+  const hullDark=isPlayer?'#35482a':'#3a482b';
+  const track='#252b25', trackEdge='#62695b', steel='#9a9d8b';
+  // Compact top-down silhouettes inspired by real tracked vehicles.
+  // Player progression moves through recognisable Soviet tank families;
+  // enemy tiers use progressively heavier hulls and turrets.
+  const profiles=isPlayer?[
+   {w:8,front:7,turret:5,barrel:2,ring:5,round:0}, // T-26
+   {w:9,front:8,turret:5.5,barrel:2,ring:5.5,round:0}, // BT-7
+   {w:10,front:8,turret:6,barrel:2,ring:6,round:1}, // T-34/76
+   {w:10,front:8,turret:6.5,barrel:2,ring:6,round:1}, // T-34/85
+   {w:11,front:9,turret:7,barrel:2.5,ring:7,round:0}, // KV-1
+   {w:11,front:9,turret:7,barrel:2.5,ring:7,round:0}, // IS-2
+   {w:10,front:8,turret:6.5,barrel:2,ring:6.5,round:1}, // T-54
+   {w:10,front:8,turret:6.5,barrel:2,ring:6.5,round:1}, // T-62
+   {w:10,front:8,turret:6.5,barrel:2,ring:6.5,round:1}, // T-72
+   {w:10,front:8,turret:6.5,barrel:2,ring:6.5,round:1}  // T-90
+  ]:[
+   {w:9,front:8,turret:5.5,barrel:2,ring:5.5,round:0},
+   {w:11,front:9,turret:7,barrel:2.5,ring:7,round:0},
+   {w:11,front:9,turret:7,barrel:2.5,ring:7,round:0}
   ];
-  ctx.save();ctx.translate(t.x,t.y);ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
-  const px=2,ox=-16,oy=-16;
-  for(let y=0;y<sprite.length;y++)for(let x=0;x<sprite[y].length;x++){
-   const p=sprite[y][x];if(p==='.')continue;
-   if(p==='T'){
-    ctx.fillStyle='#202326';ctx.fillRect(ox+x*px,oy+y*px,px,px);
-    if((y+x)%3!==0){ctx.fillStyle='#697078';ctx.fillRect(ox+x*px,oy+y*px,px,1);}
-   }else if(p==='B'){
-    ctx.fillStyle=color;ctx.fillRect(ox+x*px,oy+y*px,px,px);
-    if((x+y)%5===0){ctx.fillStyle=light;ctx.fillRect(ox+x*px,oy+y*px,px,1);}
-   }else if(p==='C'){
-    ctx.fillStyle=shade;ctx.fillRect(ox+x*px,oy+y*px,px,px);
-    if((x+y)%2===0){ctx.fillStyle=color;ctx.fillRect(ox+x*px,oy+y*px,px,1);}
-   }else if(p==='D'){
-    ctx.fillStyle='#25292b';ctx.fillRect(ox+x*px,oy+y*px,px,px);
-    ctx.fillStyle=light;ctx.fillRect(ox+x*px,oy+y*px,px,1);
+  const p=profiles[L-1];
+  ctx.save();
+  ctx.translate(t.x,t.y);
+  ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
+  const rounded=(x,y,w,h,r,fill,stroke)=>{
+   ctx.beginPath();ctx.roundRect(x,y,w,h,r);
+   ctx.fillStyle=fill;ctx.fill();
+   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+  };
+  // Continuous tracks with visible links and road wheels.
+  for(const side of [-1,1]){
+   const tx=side*12;
+   rounded(tx-2.7,-17,5.4,34,2,track,trackEdge);
+   for(let yy=-13;yy<=13;yy+=6){
+    ctx.fillStyle='#777d70';ctx.beginPath();ctx.arc(tx,yy,2.1,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#30372e';ctx.beginPath();ctx.arc(tx,yy,1,0,Math.PI*2);ctx.fill();
+   }
+   ctx.strokeStyle='#9a9e8d';ctx.lineWidth=.7;
+   for(let yy=-15;yy<=15;yy+=4){
+    ctx.beginPath();ctx.moveTo(tx-2,yy);ctx.lineTo(tx+2,yy);ctx.stroke();
    }
   }
-  // Each level receives a distinct, cumulative equipment silhouette.
-  // The same base tank remains recognizable for both factions.
-  ctx.fillStyle=color;ctx.strokeStyle=shade;ctx.lineWidth=1;
-  if(L>=2){ // Level 2: wider track guards
-   ctx.fillRect(-17,-2,3,12);ctx.fillRect(14,-2,3,12);
+  // Hull: sloped glacis at the front, broad fighting compartment and engine deck.
+  ctx.beginPath();
+  ctx.moveTo(-p.w*.72,-16);
+  ctx.lineTo(p.w*.72,-16);
+  ctx.lineTo(p.w,-10);
+  ctx.lineTo(p.w,11);
+  ctx.lineTo(p.w*.78,16);
+  ctx.lineTo(-p.w*.78,16);
+  ctx.lineTo(-p.w,11);
+  ctx.lineTo(-p.w,-10);
+  ctx.closePath();
+  ctx.fillStyle=hull;ctx.fill();
+  ctx.strokeStyle=hullDark;ctx.lineWidth=1.2;ctx.stroke();
+  // Sloped frontal armour and rear engine deck plates.
+  ctx.beginPath();ctx.moveTo(-p.w*.72,-15);ctx.lineTo(p.w*.72,-15);ctx.lineTo(p.w,-9);ctx.lineTo(-p.w,-9);ctx.closePath();
+  ctx.fillStyle=hullLight;ctx.fill();ctx.strokeStyle=hullDark;ctx.lineWidth=.7;ctx.stroke();
+  ctx.fillStyle=hullDark;ctx.fillRect(-p.w*.72,10,p.w*1.44,4);
+  ctx.strokeStyle=hullLight;ctx.lineWidth=.6;
+  ctx.beginPath();ctx.moveTo(-p.w*.55,11);ctx.lineTo(p.w*.55,11);ctx.moveTo(-p.w*.55,13);ctx.lineTo(p.w*.55,13);ctx.stroke();
+  // Side fenders and small stowage-free panel seams.
+  ctx.strokeStyle=hullLight;ctx.lineWidth=.8;
+  ctx.beginPath();ctx.moveTo(-p.w-1,-7);ctx.lineTo(-p.w-1,9);ctx.moveTo(p.w+1,-7);ctx.lineTo(p.w+1,9);ctx.stroke();
+  // Turret ring and turret casting.
+  ctx.fillStyle=hullDark;ctx.beginPath();ctx.ellipse(0,-1, p.ring,p.ring*.92,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=hullLight;ctx.lineWidth=.8;ctx.stroke();
+  if(p.round){
+   ctx.beginPath();ctx.ellipse(0,-2,p.turret,p.turret*.82,0,0,Math.PI*2);
+  }else{
+   ctx.beginPath();ctx.roundRect(-p.turret,-8,p.turret*2,13,2);
   }
-  if(L>=3){ // Level 3: reinforced glacis
-   ctx.fillRect(-10,-16,20,3);ctx.fillRect(-8,-13,16,2);
-  }
-  if(L>=4){ // Level 4: rear fuel / equipment pods
-   ctx.fillRect(-17,8,4,6);ctx.fillRect(13,8,4,6);
-   ctx.fillStyle=light;ctx.fillRect(-16,9,2,2);ctx.fillRect(14,9,2,2);
-  }
-  if(L>=5){ // Level 5: larger turret ring
-   ctx.beginPath();ctx.arc(0,-1,8,0,Math.PI*2);ctx.fill();ctx.stroke();
-   ctx.fillStyle=shade;ctx.fillRect(-3,-7,6,12);
-   ctx.fillStyle=color;ctx.fillRect(-2,-6,4,10);
-  }
-  if(L>=6){ // Level 6: side armor plates
-   ctx.fillStyle=color;ctx.fillRect(-18,-5,4,10);ctx.fillRect(14,-5,4,10);
-   ctx.fillStyle=light;ctx.fillRect(-17,-4,2,2);ctx.fillRect(15,-4,2,2);
-  }
-  if(L>=7){ // Level 7: commander's cupola and antenna
-   ctx.fillStyle=shade;ctx.fillRect(-4,-5,8,7);
-   ctx.fillStyle=light;ctx.fillRect(-2,-4,4,4);
-   ctx.fillStyle='#ddd';ctx.fillRect(5,-12,1,8);
-  }
-  if(L>=8){ // Level 8: smoke launchers on both shoulders
-   ctx.fillStyle='#333';ctx.fillRect(-13,-12,4,5);ctx.fillRect(9,-12,4,5);
-   ctx.fillStyle=light;ctx.fillRect(-12,-11,2,2);ctx.fillRect(10,-11,2,2);
-  }
-  if(L>=9){ // Level 9: heavy front plow
-   ctx.fillStyle=shade;ctx.beginPath();ctx.moveTo(-12,-15);ctx.lineTo(12,-15);ctx.lineTo(9,-19);ctx.lineTo(-9,-19);ctx.closePath();ctx.fill();
-   ctx.fillStyle=color;ctx.fillRect(-7,-18,14,2);
-  }
-  if(L>=10){ // Level 10: elite turret armor and twin auxiliary barrels
-   ctx.fillStyle=light;ctx.fillRect(-5,-3,10,2);
-   ctx.fillStyle='#25292b';ctx.fillRect(-11,-17,2,8);ctx.fillRect(9,-17,2,8);
-   ctx.fillStyle=color;ctx.fillRect(-12,-19,4,3);ctx.fillRect(8,-19,4,3);
-   ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(-19,-20,38,38);
-  }
-  // Small rank pips remain visible even when the equipment silhouette is similar.
-  ctx.fillStyle='#f4e7b0';
-  for(let i=0;i<Math.min(L,10);i++)ctx.fillRect(-9+(i%5)*4,12+Math.floor(i/5)*3,2,2);
+  ctx.fillStyle=hull;ctx.fill();ctx.strokeStyle=hullDark;ctx.lineWidth=1;ctx.stroke();
+  // Gun mantlet and single main barrel. No fantasy add-ons.
+  rounded(-p.barrel-1,-10,p.barrel*2+2,4,1,hullDark,hullLight);
+  rounded(-p.barrel/2,-21,p.barrel,-11,1,'#343a31','#747a6a');
+  ctx.fillStyle=steel;ctx.fillRect(-p.barrel/2,-21,p.barrel,1.2);
+  // Hatches, periscopes and subtle casting details.
+  ctx.fillStyle=hullLight;
+  ctx.beginPath();ctx.arc(-p.turret*.48,-2,1.7,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(p.turret*.48,-2,1.7,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=hullDark;ctx.lineWidth=.8;
+  ctx.beginPath();ctx.arc(0,3,2.1,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle=hullDark;ctx.fillRect(-1,5,2,2);
+  // Exhaust grilles on the engine deck.
+  ctx.strokeStyle='#30382b';ctx.lineWidth=.8;
+  for(let x=-4;x<=4;x+=3){ctx.beginPath();ctx.moveTo(x,11);ctx.lineTo(x,14);ctx.stroke();}
   ctx.restore();
   const barW=28,barH=3,bx=t.x-barW/2,by=t.y-TANK/2-7;
   ctx.fillStyle='#252525';ctx.fillRect(bx,by,barW,barH);
-  ctx.fillStyle=isPlayer?'#65d36e':'#e45a4f';ctx.fillRect(bx,by,barW*Math.max(0,t.hp/t.maxHp),barH);
+  ctx.fillStyle=isPlayer?'#65d36e':'#d0bd64';ctx.fillRect(bx,by,barW*Math.max(0,t.hp/t.maxHp),barH);
  }
  enemies.forEach(e=>tank(e,false,enemyLevel));if(player.inv<=0||Math.floor(performance.now()/100)%2===0)tank(player,true,playerLevel);
  shots.forEach(s=>{ctx.fillStyle=s.enemy?'#ff8b6b':'#fff';ctx.beginPath();ctx.arc(s.x,s.y,4,0,Math.PI*2);ctx.fill();});
