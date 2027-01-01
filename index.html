@@ -12,7 +12,7 @@ const c=document.getElementById('game'),ctx=c.getContext('2d'),N=13,S=40,FIELD=N
 const ENEMY_SPAWNS=[1,6,11];
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left'),plvEl=document.getElementById('plv'),elvEl=document.getElementById('elv'),phpEl=document.getElementById('php');
-let map,brickHp,player,enemies,shots,spawnTimers,score,lives,playerLevel,enemyLevel,kills,enemyKills,running=false,over=false,last=0;
+let map,brickHp,player,enemies,shots,spawnTimers,score,lives,playerLevel,enemyLevel,kills,enemyKills,eagleHp,running=false,over=false,last=0;
 function playerHealthForLevel(level){return level<=3?3:level<=7?5:7;}
 function enemyHealthForLevel(level){return level<=3?2:level<=7?3:4;}
 function fresh(){
@@ -35,7 +35,7 @@ function fresh(){
   }
  }
  player={x:6*S+S/2,y:11*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
- enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;over=false;updateHud();draw();
+ enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;eagleHp=5;over=false;updateHud();draw();
 }
 function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=enemies.length;plvEl.textContent=playerLevel+' / 10';elvEl.textContent=enemyLevel+' / 10';phpEl.textContent=player.hp+' / '+player.maxHp;}
 function tileAt(px,py){return map[Math.floor(py/S)]?.[Math.floor(px/S)]??2;}
@@ -160,10 +160,26 @@ function chooseExploreTarget(e){
  const chosen=pool[Math.floor(Math.random()*pool.length)]||cells[0];
  return {x:chosen.x,y:chosen.y};
 }
+const EAGLE={x:5*S+S/2,y:12*S+S/2};
+const EAGLE_POSTS=[{x:5,y:11},{x:4,y:12},{x:6,y:12}];
+function chooseEagleTarget(e){
+ const start=cellOf(e.x,e.y);let best=null;
+ for(const goal of EAGLE_POSTS){
+  const path=routeTo(start,goal);
+  if(path.length&&(!best||path.length<best.path.length))best={goal,path};
+ }
+ return best?best.goal:null;
+}
 function enemyPath(e){
  if(!e.target)return null;
  const path=routeTo(cellOf(e.x,e.y),e.target);
  return path.length>1?path[1]:null;
+}
+function aimAtEagle(e){
+ const sameRow=Math.abs(e.y-EAGLE.y)<S*.45,sameCol=Math.abs(e.x-EAGLE.x)<S*.45;
+ if(sameRow&&clearShot(e.x,e.y,EAGLE.x,EAGLE.y))return EAGLE.x<e.x?'left':'right';
+ if(sameCol&&clearShot(e.x,e.y,EAGLE.x,EAGLE.y))return EAGLE.y<e.y?'up':'down';
+ return null;
 }
 function clearShot(ax,ay,bx,by){
  if(Math.abs(ax-bx)>TANK/2&&Math.abs(ay-by)>TANK/2)return false;
@@ -192,10 +208,9 @@ function update(dt){
   e.visited[cellKey]=(e.visited[cellKey]||0)+dt;
   e.navTimer-=dt;
   const atTarget=e.target&&here.x===e.target.x&&here.y===e.target.y;
-  if(atTarget){e.visited[cellKey]=(e.visited[cellKey]||0)+4;e.target=null;e.navTimer=0;}
   if(e.navTimer<=0||!e.target){
-   e.navTimer=.35+Math.random()*.2;
-   if(!e.target)e.target=chooseExploreTarget(e);
+   e.navTimer=.5;
+   if(!e.target)e.target=chooseEagleTarget(e);
   }
 
   // Hull follows an exploration route instead of chasing the player.
@@ -214,12 +229,12 @@ function update(dt){
     e.stuck+=dt;
     if(e.stuck>.65){e.target=null;e.navTimer=0;e.stuck=0;}
    }
-  }else if(!nextCell){
+  }else if(!nextCell&&!atTarget){
    e.target=null;e.navTimer=0;
   }
 
-  // Shoot only along a clear line. Briefly turn to fire, then resume patrol.
-  const firingDirection=aimAtPlayer(e);
+  // The Eagle is the primary objective; the player remains a secondary target.
+  const firingDirection=aimAtPlayer(e)||aimAtEagle(e);
   if(firingDirection&&e.cool<=0){
    const travelDir=e.dir;
    e.dir=firingDirection;shoot(e,true);e.dir=travelDir;
@@ -233,7 +248,9 @@ function update(dt){
    const tx=Math.floor(s.x/S),ty=Math.floor(s.y/S),v=map[ty]?.[tx]??2;
    if(v===1){brickHp[ty][tx]=Math.max(0,brickHp[ty][tx]-1);if(brickHp[ty][tx]===0)map[ty][tx]=0;s.dead=true;break;}
    if(v===2||v===3){s.dead=true;break;}
-   if(s.enemy&&Math.abs(s.x-player.x)<TANK/2&&Math.abs(s.y-player.y)<TANK/2&&player.inv<=0){
+   if(s.enemy&&Math.abs(s.x-EAGLE.x)<16&&Math.abs(s.y-EAGLE.y)<16){
+    s.dead=true;eagleHp--;if(eagleHp<=0)finish(false);
+   }else if(s.enemy&&Math.abs(s.x-player.x)<TANK/2&&Math.abs(s.y-player.y)<TANK/2&&player.inv<=0){
     s.dead=true;player.hp--;player.inv=.35;
     if(player.hp<=0){lives--;player.hp=player.maxHp;player.inv=1.5;if(lives<=0)finish(false);}
    }else if(!s.enemy){const i=enemies.findIndex(e=>Math.abs(s.x-e.x)<TANK/2&&Math.abs(s.y-e.y)<TANK/2);if(i>=0){
@@ -244,7 +261,7 @@ function update(dt){
  });
  shots=shots.filter(s=>!s.dead);updateHud();
 }
-function finish(win){over=true;running=false;setTimeout(()=>alert(win?'Победа! Очки: '+score:'Штаб пал. Игра окончена. Очки: '+score),30);}
+function finish(win){over=true;running=false;setTimeout(()=>alert(win?'Победа! Очки: '+score:'Орёл уничтожен. Игра окончена. Очки: '+score),30);}
 function draw(){
  ctx.fillStyle='#080b0c';ctx.fillRect(0,0,FIELD,FIELD);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=map[y][x],px=x*S,py=y*S;
@@ -255,7 +272,7 @@ function draw(){
   }
 
  }
- ctx.fillStyle='#e6c84a';ctx.fillRect(5*S+5,12*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText('★',5*S+9,12*S+29);
+ ctx.fillStyle=eagleHp>0?'#e6c84a':'#555';ctx.fillRect(5*S+5,12*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText(eagleHp>0?'★':'✖',5*S+9,12*S+29);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText('ОРЁЛ: '+Math.max(0,eagleHp),5*S-4,12*S+39);
  function tank(t,isPlayer,level){
   const L=Math.max(1,Math.min(10,level));
   const playerColors=['#e7c34b','#f2a928','#e87824','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'];
