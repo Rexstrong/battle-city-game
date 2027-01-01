@@ -207,21 +207,23 @@ function update(dt){
   const here=cellOf(e.x,e.y),cellKey=here.y*N+here.x;
   e.visited[cellKey]=(e.visited[cellKey]||0)+dt;
   e.navTimer-=dt;
-  const atTarget=e.target&&here.x===e.target.x&&here.y===e.target.y;
+  const atTarget=e.target&&here.x===e.target.x&&here.y===e.target.y&&
+   Math.abs(e.x-(e.target.x*S+S/2))<3&&Math.abs(e.y-(e.target.y*S+S/2))<3;
   if(e.navTimer<=0||!e.target){
    e.navTimer=.5;
    if(!e.target)e.target=chooseEagleTarget(e);
   }
 
-  // Hull follows an exploration route instead of chasing the player.
+  // Reach the exact centre of the firing cell before stopping to aim.
   let moveDir=null;
   const nextCell=enemyPath(e);
-  if(nextCell){
-   const tx=nextCell.x*S+S/2,ty=nextCell.y*S+S/2;
+  const waypoint=here.x===e.target?.x&&here.y===e.target?.y
+   ?e.target:nextCell;
+  if(waypoint){
+   const tx=waypoint.x*S+S/2,ty=waypoint.y*S+S/2;
    const dx=tx-e.x,dy=ty-e.y;
-   if(Math.abs(dx)>4)moveDir=dx<0?'left':'right';
-   else if(Math.abs(dy)>4)moveDir=dy<0?'up':'down';
-   else {e.target=null;e.navTimer=0;}
+   if(Math.abs(dx)>3)moveDir=dx<0?'left':'right';
+   else if(Math.abs(dy)>3)moveDir=dy<0?'up':'down';
   }
   if(moveDir){
    if(moveTank(e,moveDir,dt,8.75*enemyLevel)){e.stuck=0;}
@@ -229,7 +231,7 @@ function update(dt){
     e.stuck+=dt;
     if(e.stuck>.65){e.target=null;e.navTimer=0;e.stuck=0;}
    }
-  }else if(!nextCell&&!atTarget){
+  }else if(!nextCell&&!atTarget&&!(e.target&&here.x===e.target.x&&here.y===e.target.y)){
    e.target=null;e.navTimer=0;
   }
 
