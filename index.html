@@ -95,10 +95,13 @@ function addEnemy(){
  }return false;
 }
 function enemySpawn(){if(enemies.length>=3)return;if(spawned<INITIAL_ENEMIES){if(addEnemy())spawned++;return;}const i=respawns.findIndex(t=>t<=0);if(i>=0&&addEnemy())respawns.splice(i,1);}
+// Temporary accelerated progression for balance testing.
+const PLAYER_KILLS_PER_LEVEL=3;
+const ENEMY_KILLS_PER_LEVEL=5;
 function levelUp(){
  const oldPlayerMax=player.maxHp;
- playerLevel=Math.min(10,1+Math.floor(kills/10));
- enemyLevel=Math.min(10,1+Math.floor(kills/15));
+ playerLevel=Math.min(10,1+Math.floor(kills/PLAYER_KILLS_PER_LEVEL));
+ enemyLevel=Math.min(10,1+Math.floor(kills/ENEMY_KILLS_PER_LEVEL));
  player.maxHp=playerHealthForLevel(playerLevel);
  player.hp=Math.min(player.maxHp,player.hp+(player.maxHp-oldPlayerMax));
  enemies.forEach(e=>{
