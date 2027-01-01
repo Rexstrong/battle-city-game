@@ -46,6 +46,8 @@ function fresh(){
  map=Array.from({length:N},()=>Array(N).fill(0));
  brickHp=Array.from({length:N},()=>Array(N).fill(0));
  const setSym=(y,x,type)=>{map[y][x]=type;map[y][N-1-x]=type;if(type===1){brickHp[y][x]=5;brickHp[y][N-1-x]=5;}};
+ // Three-cell indestructible concrete wall, one empty tile in front of the eagle.
+ for(let x=6;x<=8;x++)map[12][x]=3;
  // Completely open arena: no internal brick walls or blocks.
  player={x:7*S+S/2,y:13*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
  enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;eagleHp=5;over=false;updateHud();draw();
@@ -305,6 +307,13 @@ function finish(win){over=true;running=false;setTimeout(()=>alert(win?'Побе�
 function draw(){
  ctx.fillStyle='#080b0c';ctx.fillRect(0,0,FIELD,FIELD);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=map[y][x],px=x*S,py=y*S;
+  if(v===3){
+   ctx.fillStyle='#777d80';ctx.fillRect(px+1,py+1,S-2,S-2);
+   ctx.fillStyle='#92999c';ctx.fillRect(px+4,py+4,S-8,8);
+   ctx.fillStyle='#62696c';ctx.fillRect(px+4,py+15,S-8,3);
+   ctx.strokeStyle='#4b5154';ctx.lineWidth=2;ctx.strokeRect(px+2,py+2,S-4,S-4);
+   ctx.beginPath();ctx.moveTo(px+S/2,py+4);ctx.lineTo(px+S/2,py+14);ctx.moveTo(px+5,py+25);ctx.lineTo(px+S-5,py+25);ctx.stroke();
+  }
   if(v===1){ctx.fillStyle='#a65328';ctx.fillRect(px+1,py+1,S-2,S-2);ctx.strokeStyle='#5b2b18';ctx.lineWidth=2;
    for(let yy=12;yy<S;yy+=17){ctx.beginPath();ctx.moveTo(px+2,py+yy);ctx.lineTo(px+S-2,py+yy);ctx.stroke();}
    ctx.beginPath();ctx.moveTo(px+S/2,py+2);ctx.lineTo(px+S/2,py+12);ctx.moveTo(px+S/4,py+13);ctx.lineTo(px+S/4,py+29);ctx.moveTo(px+S*.75,py+30);ctx.lineTo(px+S*.75,py+S-2);ctx.stroke();
