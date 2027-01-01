@@ -3,13 +3,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:16px system-ui;text-align:center;touch-action:manipulation}h1{font-size:clamp(20px,5vw,30px);margin:10px 0 4px;color:#f5c542}#hud{display:flex;justify-content:center;gap:14px;margin:6px;flex-wrap:wrap;font-size:14px}canvas{display:block;width:min(94vw,560px);height:auto;max-height:62vh;margin:8px auto;background:#080b0c;border:4px solid #555;image-rendering:pixelated;touch-action:none}button{background:#333;color:#fff;border:2px solid #777;border-radius:9px;padding:12px 16px;font-weight:700;font-size:16px}#touch-controls{display:flex;align-items:flex-end;justify-content:space-between;width:min(94vw,560px);margin:10px auto 16px;padding:0 8px}#joystick{width:142px;height:142px;border-radius:50%;background:radial-gradient(circle,#555 0 42%,#292929 44% 100%);border:3px solid #777;position:relative;touch-action:none;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 12px #111}#stick{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#aaa,#555);border:3px solid #ddd;box-shadow:0 3px 8px #000;pointer-events:none}#fire{background:#8c2525;width:94px;height:94px;border-radius:50%;padding:8px 4px;font-size:17px;border:4px solid #b66;box-shadow:0 4px 10px #000;touch-action:none}#actions{display:flex;gap:10px;justify-content:center;margin:8px}small{color:#aaa;display:block;margin:6px}
 </style></head><body>
-<h1>⚔ BATTLE CITY</h1><div id="hud"><span>Игрок: <b id="plv">1 / 10</b></span><span>Враги: <b id="elv">1 / 10</b></span><span>Очки: <b id="score">0</b></span><span>Жизни: <b id="lives">3</b></span><span>Прочность: <b id="php">3 / 3</b></span><span>Враги на поле: <b id="left">8</b></span></div>
-<canvas id="game" width="520" height="520"></canvas><div id="actions"><button id="start">Старт / пауза</button><button id="restart">Заново</button></div>
+<h1>⚔ BATTLE CITY</h1><div id="hud"><span>Игрок: <b id="plv">1 / 10</b></span><span>Враги: <b id="elv">1 / 3</b></span><span>Очки: <b id="score">0</b></span><span>Жизни: <b id="lives">3</b></span><span>Прочность: <b id="php">3 / 3</b></span><span>Враги на поле: <b id="left">8</b></span></div>
+<canvas id="game" width="600" height="600"></canvas><div id="actions"><button id="start">Старт / пауза</button><button id="restart">Заново</button></div>
 <div id="touch-controls"><div id="joystick" aria-label="Джойстик управления"><div id="stick"></div></div><button id="fire">ОГОНЬ</button></div><small>Джойстик для движения. WASD / стрелки и пробел тоже работают.</small>
 <script>
 (()=> {
-const c=document.getElementById('game'),ctx=c.getContext('2d'),N=13,S=40,FIELD=N*S,TANK=34,INITIAL_ENEMIES=3;
-const ENEMY_SPAWNS=[1,6,11];
+const c=document.getElementById('game'),ctx=c.getContext('2d'),N=15,S=40,FIELD=N*S,TANK=34,INITIAL_ENEMIES=3;
+const ENEMY_SPAWNS=[1,7,13];
 const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),leftEl=document.getElementById('left'),plvEl=document.getElementById('plv'),elvEl=document.getElementById('elv'),phpEl=document.getElementById('php');
 let map,brickHp,player,enemies,shots,spawnTimers,score,lives,playerLevel,enemyLevel,kills,enemyKills,eagleHp,running=false,over=false,last=0;
@@ -29,11 +29,11 @@ function fresh(){
  // Три извилистых прохода. Поперечные стены толщиной ровно в одну клетку.
  // Проёмы смещаются от ряда к ряду: нет прямого прострела через всю карту.
  const passageRows={
-  2:[2,6,10],
-  4:[4,8,12],
-  6:[1,5,9],
-  8:[3,7,11],
-  10:[2,6,10]
+  2:[2,7,12],
+  5:[4,7,10],
+  7:[1,7,13],
+  9:[3,7,11],
+  12:[2,7,12]
  };
  for(const [row,openCols] of Object.entries(passageRows)){
   const y=Number(row),open=new Set(openCols);
@@ -41,14 +41,13 @@ function fresh(){
    if(!open.has(x)){map[y][x]=1;brickHp[y][x]=5;}
   }
  }
- // Four identical 2x2 brick-wall squares, centred in the four equal map quadrants.
- // On the 13x13 grid, each quadrant centre falls between four cells.
- for(const top of [2,8])for(const left of [2,8]){
+ // Four identical 2x2 brick-wall squares, placed symmetrically in the four quadrants.
+ for(const top of [3,10])for(const left of [3,10]){
   for(let y=top;y<top+2;y++)for(let x=left;x<left+2;x++){
    map[y][x]=1;brickHp[y][x]=5;
   }
  }
- player={x:6*S+S/2,y:11*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
+ player={x:7*S+S/2,y:13*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
  enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;eagleHp=5;over=false;updateHud();draw();
 }
 function updateHud(){scoreEl.textContent=score;livesEl.textContent=lives;leftEl.textContent=enemies.length;plvEl.textContent=playerLevel+' / 10';elvEl.textContent=enemyLevel+' / 3';phpEl.textContent=player.hp+' / '+player.maxHp;}
@@ -173,8 +172,8 @@ function chooseExploreTarget(e){
  const chosen=pool[Math.floor(Math.random()*pool.length)]||cells[0];
  return {x:chosen.x,y:chosen.y};
 }
-const EAGLE={x:5*S+S/2,y:12*S+S/2};
-const EAGLE_POSTS=[{x:5,y:11},{x:4,y:12},{x:6,y:12}];
+const EAGLE={x:7*S+S/2,y:14*S+S/2};
+const EAGLE_POSTS=[{x:7,y:13},{x:6,y:14},{x:8,y:14}];
 function chooseEagleTarget(e){
  const start=cellOf(e.x,e.y);let best=null;
  for(const goal of EAGLE_POSTS){
@@ -304,7 +303,7 @@ function draw(){
   }
 
  }
- ctx.fillStyle=eagleHp>0?'#e6c84a':'#555';ctx.fillRect(5*S+5,12*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText(eagleHp>0?'★':'✖',5*S+9,12*S+29);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText('ОРЁЛ: '+Math.max(0,eagleHp),5*S-4,12*S+39);
+ ctx.fillStyle=eagleHp>0?'#e6c84a':'#555';ctx.fillRect(7*S+5,14*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText(eagleHp>0?'★':'✖',7*S+9,14*S+29);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText('ОРЁЛ: '+Math.max(0,eagleHp),7*S-4,14*S+39);
  function tank(t,isPlayer,level){
   const L=Math.max(1,Math.min(10,level));
   const playerColors=['#e7c34b','#f2a928','#e87824','#d6d6d6','#66c7b5','#62a5e8','#b38be8','#e36a9a','#f04c3d','#fff'];
