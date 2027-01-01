@@ -224,7 +224,7 @@ function update(dt){
    const travelDir=e.dir;
    e.dir=firingDirection;shoot(e,true);e.dir=travelDir;
   }
- }
+ });
  shots.forEach(s=>{
   const dist=s.speed*dt,steps=Math.max(1,Math.ceil(dist/5)),step=dist/steps;
   for(let i=0;i<steps&&!s.dead;i++){
