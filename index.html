@@ -81,8 +81,9 @@ function update(dt){
  if(joystickDir)moveTank(player,joystickDir,dt,12*playerLevel);
  respawns=respawns.map(t=>t-dt);enemySpawn();
  enemies.forEach(e=>{
-  e.cool-=dt;e.moveT-=dt;e.think-=dt;
-  if(e.moveT<=0){e.moveT=.22;const moved=moveTank(e,e.dir,dt*12*enemyLevel,7*enemyLevel);if(!moved||e.think<=0){e.dir=['up','down','left','right'][Math.floor(Math.random()*4)];e.think=.5+Math.random()*1.1;}}
+  e.cool-=dt;e.think-=dt;
+  if(e.think<=0){e.dir=['up','down','left','right'][Math.floor(Math.random()*4)];e.think=.5+Math.random()*1.1;}
+  if(!moveTank(e,e.dir,dt,7*enemyLevel)){e.dir=['up','down','left','right'][Math.floor(Math.random()*4)];e.think=.25;}
   if(e.cool<=0){e.dir=Math.abs(player.x-e.x)>Math.abs(player.y-e.y)?(player.x<e.x?'left':'right'):(player.y<e.y?'up':'down');shoot(e,true);}
  });
  shots.forEach(s=>{
