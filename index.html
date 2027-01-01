@@ -78,7 +78,7 @@ function levelUp(){
 }
 function update(dt){
  player.cool=Math.max(0,player.cool-dt);player.inv=Math.max(0,player.inv-dt);
- if(joystickDir)moveTank(player,joystickDir,dt,12*playerLevel);
+ if(joystickDir)moveTank(player,joystickDir,dt,25*playerLevel);
  respawns=respawns.map(t=>t-dt);enemySpawn();
  enemies.forEach(e=>{
   e.cool-=dt;e.think-=dt;
