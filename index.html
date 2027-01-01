@@ -235,12 +235,10 @@ function update(dt){
    e.target=null;e.navTimer=0;
   }
 
-  // The Eagle is the primary objective; the player remains a secondary target.
-  const firingDirection=aimAtEagle(e)||aimAtPlayer(e);
-  if(firingDirection&&e.cool<=0){
-   const travelDir=e.dir;
-   e.dir=firingDirection;shoot(e,true);e.dir=travelDir;
-  }
+  // The player is not a target. Enemies fire continuously in their current
+  // direction of travel, using the normal reload interval for their level.
+  if(moveDir)e.dir=moveDir;
+  if(e.cool<=0)shoot(e,true);
  });
  shots.forEach(s=>{
   const dist=s.speed*dt,steps=Math.max(1,Math.ceil(dist/5)),step=dist/steps;
