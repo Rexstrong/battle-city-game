@@ -26,26 +26,24 @@ function fresh(){
  map=Array.from({length:N},()=>Array(N).fill(0));
  brickHp=Array.from({length:N},()=>Array(N).fill(0));
  const setSym=(y,x,type)=>{map[y][x]=type;map[y][N-1-x]=type;if(type===1){brickHp[y][x]=5;brickHp[y][N-1-x]=5;}};
- // Три извилистых прохода. Поперечные стены толщиной ровно в одну клетку.
- // Проёмы смещаются от ряда к ряду: нет прямого прострела через всю карту.
- const passageRows={
-  2:[2,7,12],
-  5:[4,7,10],
-  7:[1,7,13],
-  9:[3,7,11],
-  12:[2,7,12]
+ // Карта по разметке пользователя: оранжевые участки — кирпичные стены,
+ // чёрные участки — свободные проходы. Каждая цифра задаёт ряд и список колонок.
+ const brickRows={
+  2:[0,1,3,11,13,14],
+  3:[5,6,7,8,9],
+  4:[1,2,11,12,13],
+  5:[3,4,9,10,11,12],
+  7:[4,5,6,7,8,9,13,14],
+  8:[0,1,2,7,8,9,10],
+  9:[4,5,8,9,10,13],
+  10:[1,2,3,12],
+  11:[4,5,6,7,8,10,11,12,13],
+  12:[0,1,4,10,11],
+  13:[11]
  };
- for(const [row,openCols] of Object.entries(passageRows)){
-  const y=Number(row),open=new Set(openCols);
-  for(let x=0;x<N;x++){
-   if(!open.has(x)){map[y][x]=1;brickHp[y][x]=5;}
-  }
- }
- // Four identical 2x2 brick-wall squares, placed symmetrically in the four quadrants.
- for(const top of [3,10])for(const left of [3,10]){
-  for(let y=top;y<top+2;y++)for(let x=left;x<left+2;x++){
-   map[y][x]=1;brickHp[y][x]=5;
-  }
+ for(const [row,cols] of Object.entries(brickRows)){
+  const y=Number(row);
+  for(const x of cols){map[y][x]=1;brickHp[y][x]=5;}
  }
  player={x:7*S+S/2,y:13*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
  enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;eagleHp=5;over=false;updateHud();draw();
