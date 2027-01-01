@@ -41,6 +41,13 @@ function fresh(){
    if(!open.has(x)){map[y][x]=1;brickHp[y][x]=5;}
   }
  }
+ // Four identical 2x2 brick-wall squares, centred in the four equal map quadrants.
+ // On the 13x13 grid, each quadrant centre falls between four cells.
+ for(const top of [2,8])for(const left of [2,8]){
+  for(let y=top;y<top+2;y++)for(let x=left;x<left+2;x++){
+   map[y][x]=1;brickHp[y][x]=5;
+  }
+ }
  player={x:6*S+S/2,y:11*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
  enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;eagleHp=5;over=false;updateHud();draw();
 }
