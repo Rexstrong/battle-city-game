@@ -48,7 +48,14 @@ function fresh(){
  const setSym=(y,x,type)=>{map[y][x]=type;map[y][N-1-x]=type;if(type===1){brickHp[y][x]=5;brickHp[y][N-1-x]=5;}};
  // Three-cell indestructible concrete wall, one empty tile in front of the eagle.
  for(let x=6;x<=8;x++)map[12][x]=3;
- // Completely open arena: no internal brick walls or blocks.
+ // Symmetrical brick barricades create cover and force enemies to find routes.
+ // Each pair leaves open corridors; bricks can be destroyed by either side's fire.
+ const brickRow=(y,starts)=>starts.forEach(x=>{map[y][x]=1;brickHp[y][x]=5;map[y][N-1-x]=1;brickHp[y][N-1-x]=5;});
+ brickRow(3,[2]);
+ brickRow(5,[5]);
+ brickRow(7,[1]);
+ brickRow(9,[4]);
+ brickRow(11,[2]);
  player={x:7*S+S/2,y:13*S+S/2,dir:'up',cool:0,inv:2,maxHp:playerHealthForLevel(1),hp:playerHealthForLevel(1)};
  enemies=[];shots=[];spawnTimers=[0,0,0];score=0;lives=3;playerLevel=1;enemyLevel=1;kills=0;enemyKills=0;eagleHp=5;over=false;updateHud();draw();
 }
