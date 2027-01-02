@@ -331,104 +331,104 @@ function draw(){
  ctx.fillStyle=eagleHp>0?'#e6c84a':'#555';ctx.fillRect(7*S+5,14*S+5,30,30);ctx.fillStyle='#222';ctx.font='24px serif';ctx.fillText(eagleHp>0?'★':'✖',7*S+9,14*S+29);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText('ОРЁЛ: '+Math.max(0,eagleHp),7*S-4,14*S+39);
  function tank(t,isPlayer,level){
   const L=Math.max(1,Math.min(isPlayer?10:3,level));
-  // Restrained military greens: olive, Soviet protective green and darker field shades.
-  const playerPalette=['#667b3e','#60783a','#58743a','#52703a','#4d6c38','#486638','#426137','#3d5d35','#385633','#334f30'];
-  const enemyPalette=['#78804a','#687642','#586b3b'];
-  const hull=(isPlayer?playerPalette:enemyPalette)[L-1];
-  const hullLight=isPlayer?'#8b9b61':'#92946a';
-  const hullDark=isPlayer?'#35482a':'#3a482b';
-  const track='#252b25', trackEdge='#62695b', steel='#9a9d8b';
-  // Compact top-down silhouettes inspired by real tracked vehicles.
-  // Player progression moves through recognisable Soviet tank families;
-  // enemy tiers use progressively heavier hulls and turrets.
-  const profiles=isPlayer?[
-   {w:8,front:7,turret:5,barrel:2,ring:5,round:0}, // T-26
-   {w:9,front:8,turret:5.5,barrel:2,ring:5.5,round:0}, // BT-7
-   {w:10,front:8,turret:6,barrel:2,ring:6,round:1}, // T-34/76
-   {w:10,front:8,turret:6.5,barrel:2,ring:6,round:1}, // T-34/85
-   {w:11,front:9,turret:7,barrel:2.5,ring:7,round:0}, // KV-1
-   {w:11,front:9,turret:7,barrel:2.5,ring:7,round:0}, // IS-2
-   {w:10,front:8,turret:6.5,barrel:2,ring:6.5,round:1}, // T-54
-   {w:10,front:8,turret:6.5,barrel:2,ring:6.5,round:1}, // T-62
-   {w:10,front:8,turret:6.5,barrel:2,ring:6.5,round:1}, // T-72
-   {w:10,front:8,turret:6.5,barrel:2,ring:6.5,round:1}  // T-90
-  ]:[
-   {w:9,front:8,turret:5.5,barrel:2,ring:5.5,round:0},
-   {w:11,front:9,turret:7,barrel:2.5,ring:7,round:0},
-   {w:11,front:9,turret:7,barrel:2.5,ring:7,round:0}
+  const greens=['#687b43','#657d3d','#5f783b','#58733a','#526d38','#4d6836','#476333','#415d31','#3b572f','#354f2d'];
+  const hull=isPlayer?greens[L-1]:['#7d8050','#6c7843','#586a39'][L-1];
+  const light=isPlayer?'#a1ad70':'#b0a477';
+  const mid=isPlayer?'#71874a':'#89905a';
+  const dark='#293528',track='#202820',steel='#b1b59a';
+  // Every sprite is built on a 2-pixel grid: hard edges, no smoothing,
+  // and a different silhouette for every player upgrade.
+  const profiles=[
+   {rows:[5,7,9,10,10,10,9,8,8,8,8,7],turret:3,ty:0,barrel:2,kind:0},
+   {rows:[6,8,10,11,11,11,10,9,9,9,8,7],turret:3,ty:0,barrel:3,kind:1},
+   {rows:[5,8,10,11,12,12,11,10,10,9,8,7],turret:4,ty:0,barrel:3,kind:2},
+   {rows:[6,9,11,12,12,12,11,10,10,9,8,7],turret:4,ty:-1,barrel:4,kind:2},
+   {rows:[8,10,12,13,13,13,12,12,11,10,9,8],turret:5,ty:0,barrel:3,kind:3},
+   {rows:[8,10,12,13,13,13,12,12,11,10,9,8],turret:5,ty:-1,barrel:4,kind:4},
+   {rows:[6,9,11,12,12,12,11,10,10,9,8,7],turret:5,ty:0,barrel:4,kind:5},
+   {rows:[6,9,11,12,12,12,11,10,10,9,8,7],turret:5,ty:0,barrel:5,kind:6},
+   {rows:[7,10,12,12,12,12,11,11,10,9,8,7],turret:5,ty:0,barrel:5,kind:7},
+   {rows:[7,10,12,13,13,12,11,10,10,9,8,7],turret:5,ty:-1,barrel:6,kind:8}
   ];
-  const p=profiles[L-1];
+  const p=isPlayer?profiles[L-1]:profiles[[1,4,8][L-1]];
   ctx.save();
-  ctx.translate(t.x,t.y);
+  ctx.translate(Math.round(t.x),Math.round(t.y));
   ctx.rotate(({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2})[t.dir]);
-  const rounded=(x,y,w,h,r,fill,stroke)=>{
-   ctx.beginPath();ctx.roundRect(x,y,w,h,r);
-   ctx.fillStyle=fill;ctx.fill();
-   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
-  };
-  // Continuous tracks with visible links and road wheels.
+  const px=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x*2,y*2,w*2,h*2);};
+  // Tracks: chunky linked treads, with visible road wheels.
   for(const side of [-1,1]){
-   const tx=side*12;
-   rounded(tx-2.7,-17,5.4,34,2,track,trackEdge);
-   for(let yy=-13;yy<=13;yy+=6){
-    ctx.fillStyle='#777d70';ctx.beginPath();ctx.arc(tx,yy,2.1,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#30372e';ctx.beginPath();ctx.arc(tx,yy,1,0,Math.PI*2);ctx.fill();
-   }
-   ctx.strokeStyle='#9a9e8d';ctx.lineWidth=.7;
-   for(let yy=-15;yy<=15;yy+=4){
-    ctx.beginPath();ctx.moveTo(tx-2,yy);ctx.lineTo(tx+2,yy);ctx.stroke();
+   px(side<0?-8:5,-14,3,28,track);
+   px(side<0?-8:5,-14,3,2,'#899080');
+   px(side<0?-8:5,12,3,2,'#899080');
+   for(let yy=-11;yy<=9;yy+=4){
+    px(side<0?-7:6,yy,1,2,'#777f69');
+    px(side<0?-6:6,yy+1,1,1,'#a0a58a');
    }
   }
-  // Hull: sloped glacis at the front, broad fighting compartment and engine deck.
-  ctx.beginPath();
-  ctx.moveTo(-p.w*.72,-16);
-  ctx.lineTo(p.w*.72,-16);
-  ctx.lineTo(p.w,-10);
-  ctx.lineTo(p.w,11);
-  ctx.lineTo(p.w*.78,16);
-  ctx.lineTo(-p.w*.78,16);
-  ctx.lineTo(-p.w,11);
-  ctx.lineTo(-p.w,-10);
-  ctx.closePath();
-  ctx.fillStyle=hull;ctx.fill();
-  ctx.strokeStyle=hullDark;ctx.lineWidth=1.2;ctx.stroke();
-  // Sloped frontal armour and rear engine deck plates.
-  ctx.beginPath();ctx.moveTo(-p.w*.72,-15);ctx.lineTo(p.w*.72,-15);ctx.lineTo(p.w,-9);ctx.lineTo(-p.w,-9);ctx.closePath();
-  ctx.fillStyle=hullLight;ctx.fill();ctx.strokeStyle=hullDark;ctx.lineWidth=.7;ctx.stroke();
-  ctx.fillStyle=hullDark;ctx.fillRect(-p.w*.72,10,p.w*1.44,4);
-  ctx.strokeStyle=hullLight;ctx.lineWidth=.6;
-  ctx.beginPath();ctx.moveTo(-p.w*.55,11);ctx.lineTo(p.w*.55,11);ctx.moveTo(-p.w*.55,13);ctx.lineTo(p.w*.55,13);ctx.stroke();
-  // Side fenders and small stowage-free panel seams.
-  ctx.strokeStyle=hullLight;ctx.lineWidth=.8;
-  ctx.beginPath();ctx.moveTo(-p.w-1,-7);ctx.lineTo(-p.w-1,9);ctx.moveTo(p.w+1,-7);ctx.lineTo(p.w+1,9);ctx.stroke();
-  // Turret ring and turret casting.
-  ctx.fillStyle=hullDark;ctx.beginPath();ctx.ellipse(0,-1, p.ring,p.ring*.92,0,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=hullLight;ctx.lineWidth=.8;ctx.stroke();
-  if(p.round){
-   ctx.beginPath();ctx.ellipse(0,-2,p.turret,p.turret*.82,0,0,Math.PI*2);
+  // Hull built row by row to create stepped, unmistakably 8-bit armour.
+  p.rows.forEach((width,i)=>{
+   const y=-13+i*2,half=Math.floor(width/2);
+   px(-half,y,width,2,dark);
+   px(-half+1,y,width-2,1,mid);
+   px(-half+1,y+1,width-2,1,hull);
+  });
+  // Front glacis and rear engine deck details.
+  px(-3,-13,6,2,light);
+  px(-4,9,8,2,dark);
+  px(-3,10,6,1,mid);
+  px(-2,11,1,2,'#303a2c');px(1,11,1,2,'#303a2c');
+  // Turret geometry changes with each generation.
+  const ty=p.ty;
+  if(p.kind<=1){
+   px(-p.turret,ty-4,p.turret*2,8,dark);
+   px(-p.turret+1,ty-3,p.turret*2-2,6,hull);
+   px(-p.turret+2,ty-3,p.turret*2-4,2,light);
+  }else if(p.kind<=4){
+   px(-p.turret+1,ty-5,p.turret*2-2,10,dark);
+   px(-p.turret,ty-4,p.turret*2,8,hull);
+   px(-p.turret+2,ty-5,p.turret*2-4,2,light);
+   px(-p.turret+2,ty+3,p.turret*2-4,1,mid);
+  }else if(p.kind<=6){
+   px(-p.turret+2,ty-5,p.turret*2-4,2,dark);
+   px(-p.turret,ty-3,p.turret*2,7,dark);
+   px(-p.turret+1,ty-3,p.turret*2-2,6,hull);
+   px(-p.turret+3,ty-4,p.turret*2-6,2,light);
   }else{
-   ctx.beginPath();ctx.roundRect(-p.turret,-8,p.turret*2,13,2);
+   // Composite armour and low-profile modern turret.
+   px(-p.turret+1,ty-5,p.turret*2-2,2,dark);
+   px(-p.turret,ty-3,p.turret*2,7,dark);
+   px(-p.turret+1,ty-3,p.turret*2-2,5,hull);
+   px(-p.turret+3,ty-4,p.turret*2-6,2,light);
+   px(-p.turret+2,ty+2,p.turret*2-4,2,mid);
   }
-  ctx.fillStyle=hull;ctx.fill();ctx.strokeStyle=hullDark;ctx.lineWidth=1;ctx.stroke();
-  // Gun mantlet and single main barrel. No fantasy add-ons.
-  rounded(-p.barrel-1,-10,p.barrel*2+2,4,1,hullDark,hullLight);
-  rounded(-p.barrel/2,-21,p.barrel,-11,1,'#343a31','#747a6a');
-  ctx.fillStyle=steel;ctx.fillRect(-p.barrel/2,-21,p.barrel,1.2);
-  // Hatches, periscopes and subtle casting details.
-  ctx.fillStyle=hullLight;
-  ctx.beginPath();ctx.arc(-p.turret*.48,-2,1.7,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(p.turret*.48,-2,1.7,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle=hullDark;ctx.lineWidth=.8;
-  ctx.beginPath();ctx.arc(0,3,2.1,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle=hullDark;ctx.fillRect(-1,5,2,2);
-  // Exhaust grilles on the engine deck.
-  ctx.strokeStyle='#30382b';ctx.lineWidth=.8;
-  for(let x=-4;x<=4;x+=3){ctx.beginPath();ctx.moveTo(x,11);ctx.lineTo(x,14);ctx.stroke();}
+  // Gun mantlet and barrel, always aligned to the direction of travel.
+  px(-2,ty-7,4,4,dark);
+  px(-1,ty-8,2,2,light);
+  px(-1,ty-8-p.barrel,2,p.barrel,steel);
+  px(-1,ty-8-p.barrel,2,1,'#e0dfbd');
+  // Hatch and commander optics.
+  px(-1,ty+1,2,2,dark);
+  px(-1,ty+1,1,1,light);
+  if(L>=3||!isPlayer){px(-p.turret+1,ty+1,2,2,light);}
+  if(isPlayer&&L>=5){
+   // Heavy tanks gain visible side armour blocks.
+   px(-7,1,2,5,mid);px(5,1,2,5,mid);
+  }
+  if(isPlayer&&L>=8){
+   // Explosive reactive armour blocks on late Soviet/Russian designs.
+   for(const side of [-1,1]){px(side<0?-6:4,-5,2,3,'#9b9b61');px(side<0?-6:4,1,2,3,'#9b9b61');}
+  }
+  if(isPlayer&&L===10){
+   // Armata-inspired unmanned turret, angular cheeks and sensor mast.
+   px(-6,-2,3,4,'#a6ad76');px(3,-2,3,4,'#a6ad76');
+   px(-1,-6,2,2,'#d0c995');px(2,-4,2,2,'#202a24');
+   px(4,-8,1,3,steel);
+  }
   ctx.restore();
-  const barW=28,barH=3,bx=t.x-barW/2,by=t.y-TANK/2-7;
+  const barW=28,barH=3,bx=Math.round(t.x-barW/2),by=Math.round(t.y-TANK/2-7);
   ctx.fillStyle='#252525';ctx.fillRect(bx,by,barW,barH);
   ctx.fillStyle=isPlayer?'#65d36e':'#d0bd64';ctx.fillRect(bx,by,barW*Math.max(0,t.hp/t.maxHp),barH);
- }
+ } 
  enemies.forEach(e=>tank(e,false,enemyLevel));if(player.inv<=0||Math.floor(performance.now()/100)%2===0)tank(player,true,playerLevel);
  shots.forEach(s=>{ctx.fillStyle=s.enemy?'#ff8b6b':'#fff';ctx.beginPath();ctx.arc(s.x,s.y,4,0,Math.PI*2);ctx.fill();});
  if(!running&&!over){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(55,220,410,80);ctx.fillStyle='#fff';ctx.font='bold 24px system-ui';ctx.textAlign='center';ctx.fillText('НАЖМИ «СТАРТ»',260,268);ctx.textAlign='left';}
